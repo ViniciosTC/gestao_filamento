@@ -1,0 +1,90 @@
+'use client';
+
+import { useState } from 'react';
+import { uploadFotografia } from '@/services/fotoService';
+import { getErrorMessage } from '@/lib/domain';
+
+type CategoriaFoto = 'Principal - Rolo/Cor' | 'Principal - Configuração' | 'Complementar';
+
+const categoriasFoto: CategoriaFoto[] = [
+  'Principal - Rolo/Cor',
+  'Principal - Configuração',
+  'Complementar',
+];
+
+function isCategoriaFoto(value: string): value is CategoriaFoto {
+  return categoriasFoto.some((categoria) => categoria === value);
+}
+
+export function UploadFotoForm({ filamentoId, roloId, onSucesso }: {
+  filamentoId?: string;
+  roloId?: string;
+  onSucesso: () => void;
+}) {
+  const [categoria, setCategoria] = useState<CategoriaFoto>('Principal - Rolo/Cor');
+  const [descricao, setDescricao] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState('');
+
+  async function handleArquivo(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setErro('');
+    if (!file.type.startsWith('image/')) {
+      setErro('Selecione um arquivo de imagem.');
+      e.target.value = '';
+      return;
+    }
+
+    setEnviando(true);
+    try {
+      await uploadFotografia({ arquivo: file, categoria, filamentoId, roloId, descricao });
+      setDescricao('');
+      onSucesso();
+    } catch (error: unknown) {
+      setErro(`Erro ao enviar foto: ${getErrorMessage(error)}`);
+    } finally {
+      setEnviando(false);
+      e.target.value = '';
+    }
+  }
+
+  return (
+    <div className="p-4 border rounded-xl bg-slate-50 space-y-3">
+      {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
+      <select
+        value={categoria}
+        onChange={(e) => {
+          const value = e.target.value;
+          if (isCategoriaFoto(value)) setCategoria(value);
+        }}
+        className="w-full border rounded-lg p-2 text-sm bg-white"
+      >
+        <option value="Principal - Rolo/Cor">Foto Principal – Rolo / Cor</option>
+        <option value="Principal - Configuração">Foto Principal – Etiqueta / Configuração</option>
+        <option value="Complementar">Foto Complementar</option>
+      </select>
+
+      <input
+        type="text"
+        placeholder="Descrição opcional (ex: Teste de torre de temperatura)"
+        value={descricao}
+        onChange={(e) => setDescricao(e.target.value)}
+        className="w-full border rounded-lg p-2 text-sm bg-white"
+      />
+
+      <label className="block w-full text-center py-2.5 bg-slate-900 text-white rounded-lg text-sm font-medium cursor-pointer">
+        {enviando ? 'Enviando...' : 'Tirar Foto ou Escolher Arquivo'}
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={enviando}
+          onChange={handleArquivo}
+          className="hidden"
+        />
+      </label>
+    </div>
+  );
+}
