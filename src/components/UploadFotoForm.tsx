@@ -105,17 +105,29 @@ export function UploadFotoForm({ filamentoId, roloId, onSucesso }: {
         className="w-full border rounded-lg p-2 text-sm bg-white"
       />
 
-      <label className="block w-full text-center py-2.5 bg-slate-900 text-white rounded-lg text-sm font-medium cursor-pointer">
-        {enviando ? 'Enviando...' : 'Tirar Foto ou Escolher Arquivo'}
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          disabled={enviando}
-          onChange={handleArquivo}
-          className="hidden"
-        />
-      </label>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <label className="block w-full text-center py-2.5 bg-slate-900 text-white rounded-lg text-sm font-medium cursor-pointer">
+          {enviando ? 'Enviando...' : 'Tirar foto'}
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            disabled={enviando}
+            onChange={handleArquivo}
+            className="hidden"
+          />
+        </label>
+        <label className="block w-full text-center py-2.5 border border-slate-300 bg-white text-slate-800 rounded-lg text-sm font-medium cursor-pointer">
+          {enviando ? 'Enviando...' : 'Escolher arquivo / galeria'}
+          <input
+            type="file"
+            accept="image/*"
+            disabled={enviando}
+            onChange={handleArquivo}
+            className="hidden"
+          />
+        </label>
+      </div>
     </div>
   );
 }
