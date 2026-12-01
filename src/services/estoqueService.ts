@@ -5,6 +5,7 @@ interface AtualizarPesoParams {
   novoPesoG: number;
   ajusteJustificado?: boolean;
   observacao?: string;
+  novaSituacao?: import('@/lib/domain').SituacaoRolo;
 }
 
 export class PesoAcimaInicialError extends Error {
@@ -25,7 +26,8 @@ export async function registrarPesagem({
   roloId,
   novoPesoG,
   ajusteJustificado = false,
-  observacao = ''
+  observacao = '',
+  novaSituacao: situacaoInformada
 }: AtualizarPesoParams) {
   // 1. Busca dados atuais do rolo
   const { data: rolo, error: fetchError } = await supabase
@@ -49,7 +51,12 @@ export async function registrarPesagem({
   }
 
   // 3. Regra de negócio: coerência de situação 'Vazio'
-  const novaSituacao = novoPesoG === 0 ? 'Vazio' : rolo.situacao;
+  let novaSituacao = novoPesoG === 0
+    ? 'Vazio'
+    : rolo.situacao === 'Vazio'
+      ? 'Disponível'
+      : rolo.situacao;
+  if (situacaoInformada) novaSituacao = novoPesoG === 0 ? 'Vazio' : situacaoInformada;
 
   // 4. Atualiza o rolo
   const { error: updateError } = await supabase

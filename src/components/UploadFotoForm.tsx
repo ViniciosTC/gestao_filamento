@@ -22,6 +22,7 @@ export function UploadFotoForm({ filamentoId, roloId, onSucesso }: {
   onSucesso: () => void;
 }) {
   const [categoria, setCategoria] = useState<CategoriaFoto>('Principal - Rolo/Cor');
+  const [vinculo, setVinculo] = useState<'produto' | 'rolo'>('rolo');
   const [descricao, setDescricao] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
@@ -39,7 +40,13 @@ export function UploadFotoForm({ filamentoId, roloId, onSucesso }: {
 
     setEnviando(true);
     try {
-      await uploadFotografia({ arquivo: file, categoria, filamentoId, roloId, descricao });
+      await uploadFotografia({
+        arquivo: file,
+        categoria,
+        filamentoId: vinculo === 'produto' ? filamentoId : undefined,
+        roloId: vinculo === 'rolo' ? roloId : undefined,
+        descricao,
+      });
       setDescricao('');
       onSucesso();
     } catch (error: unknown) {
@@ -65,6 +72,30 @@ export function UploadFotoForm({ filamentoId, roloId, onSucesso }: {
         <option value="Principal - Configuração">Foto Principal – Etiqueta / Configuração</option>
         <option value="Complementar">Foto Complementar</option>
       </select>
+
+      {filamentoId && roloId && (
+        <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <legend className="sr-only">Vínculo da fotografia</legend>
+          <label className="flex items-center gap-2 border rounded-lg p-2 text-sm bg-white">
+            <input
+              type="radio"
+              name="vinculo-foto"
+              checked={vinculo === 'produto'}
+              onChange={() => setVinculo('produto')}
+            />
+            Produto (Filamento)
+          </label>
+          <label className="flex items-center gap-2 border rounded-lg p-2 text-sm bg-white">
+            <input
+              type="radio"
+              name="vinculo-foto"
+              checked={vinculo === 'rolo'}
+              onChange={() => setVinculo('rolo')}
+            />
+            Apenas este Rolo
+          </label>
+        </fieldset>
+      )}
 
       <input
         type="text"

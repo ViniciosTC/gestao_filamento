@@ -12,6 +12,8 @@ import {
   registrarPesagem,
 } from '@/services/estoqueService';
 import { CatalogoRolo, firstRelation, getErrorMessage } from '@/lib/domain';
+import { ModalPesagem } from '@/components/ModalPesagem';
+import type { SituacaoRolo } from '@/lib/domain';
 
 export default function HomePage() {
   const router = useRouter();
@@ -20,6 +22,11 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [situacaoFiltro, setSituacaoFiltro] = useState<'Todos' | SituacaoRolo>('Todos');
+  const [materialFiltro, setMaterialFiltro] = useState('Todos');
+  const [marcaFiltro, setMarcaFiltro] = useState('Todos');
+  const [pesoFiltro, setPesoFiltro] = useState('Todos');
+  const [roloPesagem, setRoloPesagem] = useState<CatalogoRolo | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -38,11 +45,12 @@ export default function HomePage() {
           .select(`
             id, codigo_rolo, peso_inicial_g, peso_atual_g, situacao,
             filamentos (
-              cor, nome_comercial, foto_principal_url,
+              cor, nome_comercial, foto_principal_url, material_id, marca_id,
               materiais ( nome ),
               marcas ( nome )
             )
           `)
+          .eq('ativo', true)
           .order('codigo_rolo', { ascending: true })
           .then(({ data: rows, error }) => {
             if (!active) return;
@@ -78,23 +86,28 @@ export default function HomePage() {
   }, [reloadKey, router]);
 
   async function handlePesarRapido(rolo: CatalogoRolo) {
-    const entrada = prompt(
-      `Novo peso em gramas para #${rolo.codigo_rolo} (${rolo.filamentos.cor}):`,
-      String(rolo.peso_atual_g)
-    );
-    if (entrada === null) return;
+    setRoloPesagem(rolo);
+  }
 
-    const novoPeso = Number(entrada.trim());
-    if (!entrada.trim() || !Number.isFinite(novoPeso) || novoPeso < 0) {
-      alert('Digite um peso válido.');
-      return;
-    }
-
+  async function confirmarPesagemRapidada(dados: {
+    novoPesoG: number;
+    novaSituacao?: SituacaoRolo;
+    observacao: string;
+  }) {
+    if (!roloPesagem) return;
+    const novoPeso = dados.novoPesoG;
     try {
-      await registrarPesagem({ roloId: rolo.id, novoPesoG: novoPeso });
+      await registrarPesagem({
+        roloId: roloPesagem.id,
+        novoPesoG: novoPeso,
+        novaSituacao: dados.novaSituacao,
+        observacao: dados.observacao,
+      });
+      setRoloPesagem(null);
       setReloadKey((key) => key + 1);
     } catch (error: unknown) {
       if (error instanceof HistoricoPesagemError) {
+        setRoloPesagem(null);
         setReloadKey((key) => key + 1);
         alert(error.message);
         return;
@@ -105,7 +118,14 @@ export default function HomePage() {
       }
       if (confirm(`${error.message}\n\nDeseja forçar como ajuste cadastral?`)) {
         try {
-          await registrarPesagem({ roloId: rolo.id, novoPesoG: novoPeso, ajusteJustificado: true });
+          await registrarPesagem({
+            roloId: roloPesagem.id,
+            novoPesoG: novoPeso,
+            ajusteJustificado: true,
+            novaSituacao: dados.novaSituacao,
+            observacao: dados.observacao,
+          });
+          setRoloPesagem(null);
           setReloadKey((key) => key + 1);
         } catch (adjustmentError: unknown) {
           alert(`Não foi possível registrar o ajuste: ${getErrorMessage(adjustmentError)}`);
@@ -116,13 +136,22 @@ export default function HomePage() {
 
   const rolosFiltrados = rolos.filter((r) => {
     const termo = filtroTexto.toLowerCase();
-    return (
+    const matchTexto = (
       String(r.codigo_rolo).includes(termo) ||
       r.filamentos.cor.toLowerCase().includes(termo) ||
       r.filamentos.materiais.nome.toLowerCase().includes(termo) ||
       r.filamentos.marcas.nome.toLowerCase().includes(termo) ||
       r.filamentos.nome_comercial.toLowerCase().includes(termo)
     );
+    const matchSituacao = situacaoFiltro === 'Todos' || r.situacao === situacaoFiltro;
+    const matchMaterial = materialFiltro === 'Todos' || r.filamentos.materiais.nome === materialFiltro;
+    const matchMarca = marcaFiltro === 'Todos' || r.filamentos.marcas.nome === marcaFiltro;
+    const peso = Number(r.peso_atual_g);
+    const matchPeso = pesoFiltro === 'Todos'
+      || (pesoFiltro === 'Cheio' && peso > 700)
+      || (pesoFiltro === 'Médio' && peso >= 201 && peso <= 700)
+      || (pesoFiltro === 'Baixo' && peso <= 200);
+    return matchTexto && matchSituacao && matchMaterial && matchMarca && matchPeso;
   });
   const disponiveis = rolos.filter((rolo) => rolo.situacao === 'Disponível').length;
   const pesoTotal = rolos.reduce((total, rolo) => total + Number(rolo.peso_atual_g || 0), 0);
@@ -192,6 +221,40 @@ export default function HomePage() {
               aria-label="Buscar filamentos"
             />
           </label>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1">
+            <select aria-label="Filtrar situação" value={situacaoFiltro}
+              onChange={(event) => setSituacaoFiltro(event.target.value as 'Todos' | SituacaoRolo)}
+              className="border rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="Todos">Todas as situações</option>
+              <option value="Disponível">Disponível</option>
+              <option value="Em uso">Em uso</option>
+              <option value="Emprestado">Emprestado</option>
+              <option value="Vazio">Vazio</option>
+              <option value="Descartado">Descartado</option>
+            </select>
+            <select aria-label="Filtrar material" value={materialFiltro}
+              onChange={(event) => setMaterialFiltro(event.target.value)}
+              className="border rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="Todos">Todos materiais</option>
+              {[...new Set(rolos.map((r) => r.filamentos.materiais.nome))].sort().map((nome) =>
+                <option key={nome} value={nome}>{nome}</option>)}
+            </select>
+            <select aria-label="Filtrar marca" value={marcaFiltro}
+              onChange={(event) => setMarcaFiltro(event.target.value)}
+              className="border rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="Todos">Todas marcas</option>
+              {[...new Set(rolos.map((r) => r.filamentos.marcas.nome))].sort().map((nome) =>
+                <option key={nome} value={nome}>{nome}</option>)}
+            </select>
+            <select aria-label="Filtrar faixa de peso" value={pesoFiltro}
+              onChange={(event) => setPesoFiltro(event.target.value)}
+              className="border rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="Todos">Todos pesos</option>
+              <option value="Cheio">Cheio (&gt; 700g)</option>
+              <option value="Médio">Médio (201g - 700g)</option>
+              <option value="Baixo">Estoque baixo (&le; 200g)</option>
+            </select>
+          </div>
         </div>
       </section>
 
@@ -217,6 +280,16 @@ export default function HomePage() {
           </p>
         )}
       </section>
+      {roloPesagem && (
+        <ModalPesagem
+          aberto
+          pesoAtual={roloPesagem.peso_atual_g}
+          situacaoAtual={roloPesagem.situacao}
+          titulo={`Pesar Rolo #${roloPesagem.codigo_rolo} — ${roloPesagem.filamentos.cor}`}
+          onFechar={() => setRoloPesagem(null)}
+          onConfirmar={(dados) => void confirmarPesagemRapidada(dados)}
+        />
+      )}
     </main>
   );
 }

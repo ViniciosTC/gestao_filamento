@@ -12,6 +12,8 @@ export interface CatalogoRolo {
   peso_atual_g: number;
   situacao: SituacaoRolo;
   filamentos: {
+    material_id?: string;
+    marca_id?: string;
     cor: string;
     nome_comercial: string;
     foto_principal_url: string | null;
@@ -35,6 +37,8 @@ export interface Impressora {
 export interface PerfilImpressao {
   id: string;
   nome_perfil: string;
+  linha_comercial: string | null;
+  anexo_url: string | null;
   material_id: string;
   marca_id: string | null;
   impressora_id: string | null;
@@ -74,6 +78,7 @@ export interface RoloDetalhe extends CatalogoRolo {
     diametro: number;
     peso_nominal_g: number;
     material_id: string;
+    marca_id: string;
   };
 }
 
@@ -82,6 +87,8 @@ export interface Fotografia {
   categoria: string;
   url: string;
   descricao: string | null;
+  filamento_id: string | null;
+  rolo_id: string | null;
 }
 
 export interface Movimentacao {

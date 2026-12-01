@@ -18,7 +18,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "exportar-codigo": "node extrair-codigo.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

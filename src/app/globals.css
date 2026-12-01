@@ -747,6 +747,49 @@ a {
   letter-spacing: -0.025em;
 }
 
+.modal-pesagem__backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+}
+
+.modal-pesagem {
+  width: min(440px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid #dfe7ef;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+}
+
+.modal-pesagem h2 {
+  color: var(--navy);
+  font-size: 20px;
+  font-weight: 780;
+}
+
+.modal-pesagem label {
+  display: grid;
+  gap: 6px;
+  color: #54647a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.modal-pesagem__acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
 .detail-page .detail-banner {
   overflow: hidden;
   border: 0;
