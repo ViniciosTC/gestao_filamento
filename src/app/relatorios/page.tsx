@@ -225,7 +225,8 @@ export default function RelatoriosPage() {
 
       {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
 
-      <section className="bg-white p-4 rounded-2xl border shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <section className="bg-white p-4 rounded-2xl border shadow-sm">
+        <div className="report-filters">
         <select value={materialFiltro} onChange={(event) => setMaterialFiltro(event.target.value)}
           className="border rounded-lg p-2 text-sm">
           <option value="Todos">Todos materiais</option>
@@ -242,6 +243,7 @@ export default function RelatoriosPage() {
           {(['Disponível', 'Em uso', 'Emprestado', 'Vazio', 'Descartado'] as SituacaoRolo[])
             .map((situacao) => <option key={situacao} value={situacao}>{situacao}</option>)}
         </select>
+        </div>
       </section>
 
       <nav className="flex flex-wrap gap-2" aria-label="Seções do relatório">

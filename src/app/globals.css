@@ -392,15 +392,16 @@ a {
 }
 
 .stock-toolbar {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 10px;
   margin-bottom: 16px;
 }
 
 .stock-search {
   position: relative;
-  flex: 1;
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 
 .stock-search svg {
@@ -434,8 +435,29 @@ a {
 }
 
 .stock-toolbar select {
-  width: min(200px, 34vw);
-  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.stock-toolbar__filters,
+.profile-filters,
+.report-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.stock-toolbar__filters {
+  grid-column: 1 / -1;
+}
+
+.profile-filters input,
+.profile-filters select,
+.report-filters input,
+.report-filters select {
+  width: 100%;
+  min-width: 0;
 }
 
 .stock-toolbar input:focus,
@@ -1071,11 +1093,6 @@ a {
 
   .stat-card__value {
     font-size: 19px;
-  }
-
-  .stock-toolbar {
-    align-items: stretch;
-    flex-direction: column;
   }
 
   .stock-toolbar select {

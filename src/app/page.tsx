@@ -221,7 +221,7 @@ export default function HomePage() {
               aria-label="Buscar filamentos"
             />
           </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1">
+          <div className="stock-toolbar__filters">
             <select aria-label="Filtrar situação" value={situacaoFiltro}
               onChange={(event) => setSituacaoFiltro(event.target.value as 'Todos' | SituacaoRolo)}
               className="border rounded-lg px-3 py-2 text-sm bg-white">

@@ -483,7 +483,7 @@ export default function PerfisPage() {
 
       <section className="bg-white p-4 rounded-xl border space-y-3">
         <h2 className="font-semibold text-slate-800">Pesquisar perfis</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div className="profile-filters">
           <input type="search" value={buscaPerfil} onChange={(e) => setBuscaPerfil(e.target.value)}
             placeholder="Nome ou observação"
             className="border rounded-lg p-2 text-sm" />
