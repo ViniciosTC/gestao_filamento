@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Boxes, ChartNoAxesCombined, LogOut, Plus, Printer } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getErrorMessage } from '@/lib/domain';
 
@@ -19,8 +19,41 @@ export function AppHeader() {
   const router = useRouter();
   const [erro, setErro] = useState('');
   const [saindo, setSaindo] = useState(false);
+  const [sessaoVerificada, setSessaoVerificada] = useState(false);
 
-  if (pathname === '/login') return null;
+  useEffect(() => {
+    if (pathname === '/login') return;
+
+    let active = true;
+    void supabase.auth.getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) throw error;
+        if (!data.session) {
+          router.replace('/login');
+          return;
+        }
+        setSessaoVerificada(true);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setErro(getErrorMessage(error));
+        setSessaoVerificada(true);
+      });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || !session) {
+        router.replace('/login');
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [pathname, router]);
+
+  if (pathname === '/login' || !sessaoVerificada) return null;
 
   async function handleSair() {
     setSaindo(true);
