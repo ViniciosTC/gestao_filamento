@@ -25,6 +25,7 @@ create table if not exists public.compras (
   numero_nf text,
   data_aquisicao date not null,
   fornecedor text,
+  frete numeric(12,2),
   valor_total numeric(12,2),
   anexo_url text,
   observacoes text,
@@ -107,6 +108,7 @@ create table if not exists public.fotografias (
   rolo_id uuid references public.rolos(id) on delete cascade,
   categoria text not null
     check (categoria in ('Principal - Rolo/Cor', 'Principal - Configuração', 'Complementar')),
+  principal boolean not null default false,
   url text not null,
   descricao text,
   criado_em timestamptz not null default now()

@@ -48,7 +48,8 @@ export default function HomePage() {
               cor, nome_comercial, foto_principal_url, material_id, marca_id,
               materiais ( nome ),
               marcas ( nome )
-            )
+            ),
+            fotografias ( url, categoria, principal )
           `)
           .eq('ativo', true)
           .order('codigo_rolo', { ascending: true })
@@ -62,6 +63,9 @@ export default function HomePage() {
               if (!filamento || !material || !marca) return [];
               return [{
                 ...row,
+                foto_rolo_url: row.fotografias?.find((foto) =>
+                  foto.principal && foto.categoria === 'Principal - Rolo/Cor'
+                )?.url ?? null,
                 filamentos: {
                   ...filamento,
                   materiais: material,
@@ -270,7 +274,7 @@ export default function HomePage() {
             pesoAtual={rolo.peso_atual_g}
             pesoInicial={rolo.peso_inicial_g}
             situacao={rolo.situacao}
-            fotoUrl={rolo.filamentos.foto_principal_url ?? undefined}
+            fotoUrl={rolo.foto_rolo_url || rolo.filamentos.foto_principal_url || undefined}
             onPesarClick={() => handlePesarRapido(rolo)}
           />
         ))}

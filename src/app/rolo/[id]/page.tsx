@@ -120,7 +120,7 @@ function FichaRoloContent() {
         supabase
           .from('fotografias')
           .select('*')
-          .or(`rolo_id.eq.${id},filamento_id.eq.${filamento.id}`)
+          .eq('rolo_id', id)
           .order('criado_em', { ascending: false }),
         supabase
           .from('movimentacoes')
@@ -160,7 +160,9 @@ function FichaRoloContent() {
       setEditDescricao((filamento as typeof filamento & { descricao?: string }).descricao ?? '');
       setEditMaterialId(filamento.material_id);
       setEditMarcaId(filamento.marca_id);
-      setFotos(f ?? []);
+      setFotos((f ?? []).filter((foto) =>
+        foto.categoria === 'Principal - Rolo/Cor' || foto.categoria === 'Complementar'
+      ));
       setHistorico(h ?? []);
       setEmprestimoAtivo(emp);
       setPerfisCompativeis((p ?? [])
@@ -466,7 +468,6 @@ function FichaRoloContent() {
     ? ((rolo.peso_atual_g / rolo.peso_inicial_g) * rolo.valor_unitario).toFixed(2)
     : null;
   const fotoPrincipalRolo = fotos.find((foto) => foto.categoria === 'Principal - Rolo/Cor');
-  const fotoPrincipalConfiguracao = fotos.find((foto) => foto.categoria === 'Principal - Configuração');
   const fotosComplementares = fotos.filter((foto) => foto.categoria === 'Complementar');
 
   return (
@@ -676,41 +677,37 @@ function FichaRoloContent() {
 
       {/* Galeria e Upload de Fotos do Rolo */}
       <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-4">
-        <h2 className="font-bold text-slate-900">Fotografias do Rolo e Produto</h2>
+        <h2 className="font-bold text-slate-900">Fotografias do Rolo</h2>
         <UploadFotoForm
           roloId={rolo.id}
-          filamentoId={rolo.filamentos.id}
           onSucesso={() => setReloadKey((key) => key + 1)}
         />
 
         <div className="space-y-4">
-          <h3 className="text-sm font-semibold text-slate-800">Fotos principais</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {[fotoPrincipalRolo, fotoPrincipalConfiguracao].map((foto, indice) => (
-              foto ? (
-                <article key={foto.id} className="border rounded-xl overflow-hidden">
-                  <a href={foto.url} target="_blank" rel="noreferrer" className="block">
-                    <Image src={foto.url} alt={foto.descricao || foto.categoria} width={640} height={260}
-                      unoptimized className="w-full h-52 object-cover" />
-                  </a>
-                  <div className="p-3 bg-slate-50 flex justify-between items-start gap-2">
-                    <div>
-                      <span className="text-xs font-semibold text-slate-700 block">{foto.categoria}</span>
-                      {foto.descricao && <span className="text-xs text-slate-500">{foto.descricao}</span>}
-                    </div>
-                    <button type="button" onClick={() => handleExcluirFoto(foto)}
-                      className="text-xs text-red-700 border border-red-200 px-2 py-1 rounded">
-                      Excluir
-                    </button>
-                  </div>
-                </article>
-              ) : (
-                <div key={`vazio-${indice}`} className="border border-dashed rounded-xl h-52 flex items-center justify-center text-sm text-slate-400">
-                  {indice === 0 ? 'Principal - Rolo/Cor não enviada' : 'Principal - Configuração não enviada'}
+          <h3 className="text-sm font-semibold text-slate-800">Foto principal do rolo</h3>
+          {fotoPrincipalRolo ? (
+            <article className="max-w-xl border rounded-xl overflow-hidden">
+              <a href={fotoPrincipalRolo.url} target="_blank" rel="noreferrer" className="block">
+                <Image src={fotoPrincipalRolo.url}
+                  alt={fotoPrincipalRolo.descricao || fotoPrincipalRolo.categoria}
+                  width={640} height={260} unoptimized className="w-full h-52 object-cover" />
+              </a>
+              <div className="p-3 bg-slate-50 flex justify-between items-start gap-2">
+                <div>
+                  <span className="text-xs font-semibold text-slate-700 block">{fotoPrincipalRolo.categoria}</span>
+                  {fotoPrincipalRolo.descricao && <span className="text-xs text-slate-500">{fotoPrincipalRolo.descricao}</span>}
                 </div>
-              )
-            ))}
-          </div>
+                <button type="button" onClick={() => handleExcluirFoto(fotoPrincipalRolo)}
+                  className="text-xs text-red-700 border border-red-200 px-2 py-1 rounded">
+                  Excluir
+                </button>
+              </div>
+            </article>
+          ) : (
+            <div className="border border-dashed rounded-xl h-52 flex items-center justify-center text-sm text-slate-400">
+              Foto principal do rolo ainda não enviada
+            </div>
+          )}
 
           <h3 className="text-sm font-semibold text-slate-800">Fotos complementares</h3>
           {fotosComplementares.length === 0 ? (

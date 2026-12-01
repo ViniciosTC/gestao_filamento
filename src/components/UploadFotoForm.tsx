@@ -1,14 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { uploadFotografia } from '@/services/fotoService';
 import { getErrorMessage } from '@/lib/domain';
 
-type CategoriaFoto = 'Principal - Rolo/Cor' | 'Principal - Configuração' | 'Complementar';
+type CategoriaFoto = 'Principal - Rolo/Cor' | 'Complementar';
 
 const categoriasFoto: CategoriaFoto[] = [
   'Principal - Rolo/Cor',
-  'Principal - Configuração',
   'Complementar',
 ];
 
@@ -16,13 +15,12 @@ function isCategoriaFoto(value: string): value is CategoriaFoto {
   return categoriasFoto.some((categoria) => categoria === value);
 }
 
-export function UploadFotoForm({ filamentoId, roloId, onSucesso }: {
-  filamentoId?: string;
-  roloId?: string;
+export function UploadFotoForm({ roloId, onSucesso }: {
+  roloId: string;
   onSucesso: () => void;
 }) {
+  const inputId = useId();
   const [categoria, setCategoria] = useState<CategoriaFoto>('Principal - Rolo/Cor');
-  const [vinculo, setVinculo] = useState<'produto' | 'rolo'>('rolo');
   const [descricao, setDescricao] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
@@ -43,8 +41,7 @@ export function UploadFotoForm({ filamentoId, roloId, onSucesso }: {
       await uploadFotografia({
         arquivo: file,
         categoria,
-        filamentoId: vinculo === 'produto' ? filamentoId : undefined,
-        roloId: vinculo === 'rolo' ? roloId : undefined,
+        roloId,
         descricao,
       });
       setDescricao('');
@@ -69,33 +66,8 @@ export function UploadFotoForm({ filamentoId, roloId, onSucesso }: {
         className="w-full border rounded-lg p-2 text-sm bg-white"
       >
         <option value="Principal - Rolo/Cor">Foto Principal – Rolo / Cor</option>
-        <option value="Principal - Configuração">Foto Principal – Etiqueta / Configuração</option>
         <option value="Complementar">Foto Complementar</option>
       </select>
-
-      {filamentoId && roloId && (
-        <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <legend className="sr-only">Vínculo da fotografia</legend>
-          <label className="flex items-center gap-2 border rounded-lg p-2 text-sm bg-white">
-            <input
-              type="radio"
-              name="vinculo-foto"
-              checked={vinculo === 'produto'}
-              onChange={() => setVinculo('produto')}
-            />
-            Produto (Filamento)
-          </label>
-          <label className="flex items-center gap-2 border rounded-lg p-2 text-sm bg-white">
-            <input
-              type="radio"
-              name="vinculo-foto"
-              checked={vinculo === 'rolo'}
-              onChange={() => setVinculo('rolo')}
-            />
-            Apenas este Rolo
-          </label>
-        </fieldset>
-      )}
 
       <input
         type="text"
@@ -106,9 +78,13 @@ export function UploadFotoForm({ filamentoId, roloId, onSucesso }: {
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <label className="block w-full text-center py-2.5 bg-slate-900 text-white rounded-lg text-sm font-medium cursor-pointer">
-          {enviando ? 'Enviando...' : 'Tirar foto'}
+        <div>
+          <label htmlFor={`${inputId}-camera`}
+            className="block w-full text-center py-2.5 bg-slate-900 text-white rounded-lg text-sm font-medium cursor-pointer">
+            {enviando ? 'Enviando...' : 'Tirar foto'}
+          </label>
           <input
+            id={`${inputId}-camera`}
             type="file"
             accept="image/*"
             capture="environment"
@@ -116,17 +92,21 @@ export function UploadFotoForm({ filamentoId, roloId, onSucesso }: {
             onChange={handleArquivo}
             className="hidden"
           />
-        </label>
-        <label className="block w-full text-center py-2.5 border border-slate-300 bg-white text-slate-800 rounded-lg text-sm font-medium cursor-pointer">
-          {enviando ? 'Enviando...' : 'Escolher arquivo / galeria'}
+        </div>
+        <div>
+          <label htmlFor={`${inputId}-galeria`}
+            className="block w-full text-center py-2.5 border border-slate-300 bg-white text-slate-800 rounded-lg text-sm font-medium cursor-pointer">
+            {enviando ? 'Enviando...' : 'Escolher da galeria'}
+          </label>
           <input
+            id={`${inputId}-galeria`}
             type="file"
             accept="image/*"
             disabled={enviando}
             onChange={handleArquivo}
             className="hidden"
           />
-        </label>
+        </div>
       </div>
     </div>
   );

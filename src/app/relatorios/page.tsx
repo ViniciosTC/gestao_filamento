@@ -217,7 +217,8 @@ export default function RelatoriosPage() {
           <Link href="/" className="text-sm text-slate-500 hover:text-slate-900">← Voltar ao catálogo</Link>
           <h1 className="text-2xl font-bold text-slate-900">Painel e Relatórios</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/notas" className="px-3 py-2 rounded-lg border bg-white text-sm text-slate-700">Notas fiscais</Link>
           <button onClick={exportarExcel} className="bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">Exportar Excel</button>
           <button onClick={exportarPDF} className="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">Exportar PDF</button>
         </div>

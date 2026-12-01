@@ -11,6 +11,7 @@ export interface CatalogoRolo {
   peso_inicial_g: number;
   peso_atual_g: number;
   situacao: SituacaoRolo;
+  foto_rolo_url?: string | null;
   filamentos: {
     material_id?: string;
     marca_id?: string;

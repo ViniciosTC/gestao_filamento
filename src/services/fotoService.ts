@@ -2,9 +2,8 @@ import { supabase } from '@/lib/supabase';
 
 interface UploadFotoParams {
   arquivo: File;
-  categoria: 'Principal - Rolo/Cor' | 'Principal - Configuração' | 'Complementar';
-  filamentoId?: string;
-  roloId?: string;
+  categoria: 'Principal - Rolo/Cor' | 'Complementar';
+  roloId: string;
   descricao?: string;
 }
 
@@ -73,23 +72,17 @@ export async function excluirFotografia(foto: {
 export async function uploadFotografia({
   arquivo,
   categoria,
-  filamentoId,
   roloId,
   descricao = ''
 }: UploadFotoParams) {
   const arquivoComprimido = await comprimirImagem(arquivo);
   const caminho = `fotos/${Date.now()}-${Math.random().toString(36).substring(2)}.${arquivoComprimido.name.split('.').pop()}`;
 
-  let consultaAnterior = supabase
+  const consultaAnterior = supabase
     .from('fotografias')
     .select('id, categoria, url, filamento_id, rolo_id')
-    .eq('categoria', categoria);
-
-  if (categoria !== 'Complementar' && filamentoId) {
-    consultaAnterior = consultaAnterior.eq('filamento_id', filamentoId);
-  } else if (roloId) {
-    consultaAnterior = consultaAnterior.eq('rolo_id', roloId);
-  }
+    .eq('categoria', categoria)
+    .eq('rolo_id', roloId);
 
   if (categoria !== 'Complementar') {
     const { data: anteriores, error: consultaError } = await consultaAnterior.limit(10);
@@ -116,9 +109,10 @@ export async function uploadFotografia({
 
   // 3. Registra no banco de dados
   const { error: dbError } = await supabase.from('fotografias').insert({
-    filamento_id: filamentoId || null,
-    rolo_id: roloId || null,
+    filamento_id: null,
+    rolo_id: roloId,
     categoria,
+    principal: categoria === 'Principal - Rolo/Cor',
     url: publicUrl,
     descricao
   });
@@ -133,17 +127,6 @@ export async function uploadFotografia({
       );
     }
     throw dbError;
-  }
-
-  // 4. Se for foto principal do produto, atualiza a capa do catálogo
-  if (categoria === 'Principal - Rolo/Cor' && filamentoId) {
-    const { error: updateError } = await supabase
-      .from('filamentos')
-      .update({ foto_principal_url: publicUrl })
-      .eq('id', filamentoId);
-    if (updateError) {
-      throw new Error(`A foto foi salva, mas não foi possível atualizar a capa: ${updateError.message}`);
-    }
   }
 
   return publicUrl;

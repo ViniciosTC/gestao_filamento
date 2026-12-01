@@ -42,7 +42,7 @@ export function FilamentoCard({
         </span>
         <div className="filament-card__details">
           <div className="filament-card__meta">
-            <span className="filament-card__code">#{codigo}</span>
+            <span className="filament-card__code">#{String(codigo).padStart(3, '0')}</span>
             <span className={`filament-card__status ${statusClass}`}>{situacao}</span>
           </div>
           <strong className="filament-card__title">{cor}</strong>

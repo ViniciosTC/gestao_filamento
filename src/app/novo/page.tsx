@@ -39,11 +39,13 @@ const itemInicial = (): ItemCompra => ({
 
 export default function NovoFilamentoPage() {
   const router = useRouter();
+  const [modoCadastro, setModoCadastro] = useState<'compra' | 'avulso'>('compra');
   const [materiais, setMateriais] = useState<{ id: string; nome: string }[]>([]);
   const [itens, setItens] = useState<ItemCompra[]>([itemInicial()]);
   const [dataCompra, setDataCompra] = useState('');
   const [numeroNota, setNumeroNota] = useState('');
   const [valorTotalCompra, setValorTotalCompra] = useState('');
+  const [frete, setFrete] = useState('');
   const [fornecedorCompra, setFornecedorCompra] = useState('');
   const [observacoesCompra, setObservacoesCompra] = useState('');
   const [comprovante, setComprovante] = useState<File | null>(null);
@@ -105,14 +107,17 @@ export default function NovoFilamentoPage() {
     }
 
     const totalCompra = valorTotalCompra.trim() ? Number(valorTotalCompra) : null;
-    const temCompra = Boolean(dataCompra || numeroNota.trim() || fornecedorCompra.trim() ||
-      observacoesCompra.trim() || comprovante || totalCompra !== null);
-    if (temCompra && !dataCompra) {
-      setErro('Informe a data da compra para vincular os itens.');
+    const valorFrete = frete.trim() ? Number(frete) : null;
+    const temCompra = modoCadastro === 'compra';
+    if (temCompra && (!dataCompra || !numeroNota.trim())) {
+      setErro('Informe o número da nota fiscal e a data da compra.');
       return;
     }
-    if (totalCompra !== null && (!Number.isFinite(totalCompra) || totalCompra < 0)) {
-      setErro('O valor total da compra deve ser não negativo.');
+    if (
+      (totalCompra !== null && (!Number.isFinite(totalCompra) || totalCompra < 0)) ||
+      (valorFrete !== null && (!Number.isFinite(valorFrete) || valorFrete < 0))
+    ) {
+      setErro('Frete e valor total da compra devem ser não negativos.');
       return;
     }
 
@@ -120,12 +125,13 @@ export default function NovoFilamentoPage() {
     let compraId: string | null = null;
     const filamentosCriados: string[] = [];
     try {
-      const anexoUrl = await salvarCompraAnexo();
+      const anexoUrl = temCompra ? await salvarCompraAnexo() : null;
       if (temCompra) {
         const { data: compra, error } = await supabase.from('compras').insert({
           numero_nf: numeroNota.trim() || null,
           data_aquisicao: dataCompra,
           fornecedor: fornecedorCompra.trim() || null,
+          frete: valorFrete,
           valor_total: totalCompra,
           observacoes: observacoesCompra.trim() || null,
           anexo_url: anexoUrl,
@@ -183,7 +189,7 @@ export default function NovoFilamentoPage() {
           peso_inicial_g: item.pesoInicial,
           peso_atual_g: item.pesoInicial,
           valor_unitario: valorUnitario,
-          data_compra: dataCompra || null,
+          data_compra: temCompra ? dataCompra : null,
           fornecedor: item.fornecedor.trim() || fornecedorCompra.trim() || null,
           localizacao: item.localizacao.trim() || null,
           observacoes: item.observacoes.trim() || null,
@@ -219,38 +225,77 @@ export default function NovoFilamentoPage() {
 
   return (
     <main className="form-page">
-      <h1 className="text-xl font-bold text-slate-900">Cadastrar Compra e Rolos</h1>
+      <h1 className="text-xl font-bold text-slate-900">Cadastro de estoque</h1>
       <form onSubmit={handleSalvar} className="space-y-4 bg-white p-5 rounded-2xl border shadow-sm">
         {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
 
-        <h2 className="font-semibold text-slate-800 border-b pb-2">Dados da compra</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" onClick={() => setModoCadastro('compra')}
+            aria-pressed={modoCadastro === 'compra'}
+            className={`px-3 py-2.5 rounded-lg border text-sm font-semibold ${modoCadastro === 'compra' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}>
+            Cadastrar Nota Fiscal (com vários produtos)
+          </button>
+          <button type="button" onClick={() => {
+            setModoCadastro('avulso');
+            setDataCompra('');
+            setNumeroNota('');
+            setFornecedorCompra('');
+            setValorTotalCompra('');
+            setFrete('');
+            setObservacoesCompra('');
+            setComprovante(null);
+            setItens((atuais) => atuais.slice(0, 1).map((item) => ({
+              ...item,
+              quantidadeRolos: 1,
+            })));
+          }}
+            aria-pressed={modoCadastro === 'avulso'}
+            className={`px-3 py-2.5 rounded-lg border text-sm font-semibold ${modoCadastro === 'avulso' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}>
+            Cadastrar Rolo Avulso
+          </button>
+        </div>
+
+        {modoCadastro === 'compra' ? (
+          <>
+        <h2 className="font-semibold text-slate-800 border-b pb-2">Nota fiscal e compra</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="text-xs font-medium text-slate-600">Nota fiscal
-            <input value={numeroNota} onChange={(e) => setNumeroNota(e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
+          <label className="text-xs font-medium text-slate-600">Número da NF *
+            <input required value={numeroNota} onChange={(e) => setNumeroNota(e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
           </label>
-          <label className="text-xs font-medium text-slate-600">Data da compra
-            <input type="date" value={dataCompra} onChange={(e) => setDataCompra(e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
+          <label className="text-xs font-medium text-slate-600">Data da compra *
+            <input type="date" required value={dataCompra} onChange={(e) => setDataCompra(e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
           </label>
           <label className="text-xs font-medium text-slate-600">Valor total
             <input type="number" min="0" step="0.01" value={valorTotalCompra} onChange={(e) => setValorTotalCompra(e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
           </label>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="text-xs font-medium text-slate-600">Fornecedor
+          <label className="text-xs font-medium text-slate-600">Fornecedor da compra
             <input value={fornecedorCompra} onChange={(e) => setFornecedorCompra(e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
           </label>
           <label className="text-xs font-medium text-slate-600">Comprovante / nota fiscal
             <input type="file" accept=".pdf,image/*" onChange={(e) => setComprovante(e.target.files?.[0] ?? null)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
           </label>
         </div>
+        <label className="block text-xs font-medium text-slate-600">Frete
+          <input type="number" min="0" step="0.01" value={frete} onChange={(e) => setFrete(e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
+        </label>
         <label className="block text-xs font-medium text-slate-600">Observações da compra
           <textarea value={observacoesCompra} onChange={(e) => setObservacoesCompra(e.target.value)} rows={2} className="mt-1 w-full border rounded-lg p-2 text-sm" />
         </label>
+          </>
+        ) : (
+          <p className="text-sm text-slate-600">Cadastre uma unidade física sem vinculá-la a uma nota fiscal.</p>
+        )}
 
-        <h2 className="font-semibold text-slate-800 border-b pb-2">Itens da compra</h2>
+        <h2 className="font-semibold text-slate-800 border-b pb-2">
+          {modoCadastro === 'compra' ? 'Produtos da nota fiscal' : 'Dados do rolo avulso'}
+        </h2>
         {itens.map((item, index) => (
           <fieldset key={index} className="border rounded-xl p-4 space-y-3">
-            <legend className="px-2 text-sm font-semibold text-slate-700">Item {index + 1}</legend>
+            <legend className="px-2 text-sm font-semibold text-slate-700">
+              {modoCadastro === 'compra' ? `Produto ${index + 1}` : 'Rolo avulso'}
+            </legend>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600">Material *</label>
@@ -290,7 +335,10 @@ export default function NovoFilamentoPage() {
                 <input type="number" min="0.01" step="0.01" value={item.pesoNominal} onChange={(e) => atualizarItem(index, 'pesoNominal', Number(e.target.value))} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
               <label className="text-xs font-medium text-slate-600">Quantidade
-                <input type="number" min="1" step="1" value={item.quantidadeRolos} onChange={(e) => atualizarItem(index, 'quantidadeRolos', Number(e.target.value))} className="mt-1 w-full border rounded-lg p-2 text-sm" />
+                <input type="number" min="1" step="1" value={modoCadastro === 'avulso' ? 1 : item.quantidadeRolos}
+                  disabled={modoCadastro === 'avulso'}
+                  onChange={(e) => atualizarItem(index, 'quantidadeRolos', Number(e.target.value))}
+                  className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -310,18 +358,20 @@ export default function NovoFilamentoPage() {
             <label className="block text-xs font-medium text-slate-600">Observações específicas
               <textarea value={item.observacoes} onChange={(e) => atualizarItem(index, 'observacoes', e.target.value)} rows={2} className="mt-1 w-full border rounded-lg p-2 text-sm" />
             </label>
-            {itens.length > 1 && (
+            {modoCadastro === 'compra' && itens.length > 1 && (
               <button type="button" onClick={() => setItens((atuais) => atuais.filter((_, itemIndex) => itemIndex !== index))} className="text-xs text-red-700">
                 Remover item
               </button>
             )}
           </fieldset>
         ))}
-        <button type="button" onClick={() => setItens((atuais) => [...atuais, { ...itemInicial(), materialId: materiais[0]?.id ?? '' }])} className="border px-3 py-2 rounded-lg text-sm">
-          + Adicionar item
-        </button>
+        {modoCadastro === 'compra' && (
+          <button type="button" onClick={() => setItens((atuais) => [...atuais, { ...itemInicial(), materialId: materiais[0]?.id ?? '' }])} className="border px-3 py-2 rounded-lg text-sm">
+            + Adicionar produto
+          </button>
+        )}
         <button type="submit" disabled={loading || materiais.length === 0} className="w-full bg-slate-900 text-white py-2.5 rounded-lg font-medium disabled:opacity-50">
-          {loading ? 'Salvando...' : 'Salvar compra e rolos'}
+          {loading ? 'Salvando...' : modoCadastro === 'compra' ? 'Salvar Nota Fiscal e gerar rolos' : 'Cadastrar rolo avulso'}
         </button>
       </form>
     </main>
