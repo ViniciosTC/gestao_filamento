@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Image from 'next/image';
+import { Boxes, CircleAlert, PackageCheck, Scale, Search } from 'lucide-react';
 import { FilamentoCard } from '@/components/FilamentoCard';
 import {
   HistoricoPesagemError,
@@ -19,19 +20,6 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
-  const [saindo, setSaindo] = useState(false);
-
-  async function handleSair() {
-    setSaindo(true);
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      router.replace('/login');
-    } catch (error: unknown) {
-      setErro(`Não foi possível encerrar a sessão: ${getErrorMessage(error)}`);
-      setSaindo(false);
-    }
-  }
 
   useEffect(() => {
     let active = true;
@@ -136,47 +124,78 @@ export default function HomePage() {
       r.filamentos.nome_comercial.toLowerCase().includes(termo)
     );
   });
+  const disponiveis = rolos.filter((rolo) => rolo.situacao === 'Disponível').length;
+  const pesoTotal = rolos.reduce((total, rolo) => total + Number(rolo.peso_atual_g || 0), 0);
+  const alertas = rolos.filter((rolo) => rolo.peso_atual_g <= 200 && rolo.situacao !== 'Vazio').length;
 
-  if (loading) return <p className="p-6 text-slate-600">Carregando estoque...</p>;
+  if (loading) return <p className="app-page text-slate-600">Carregando estoque...</p>;
 
   return (
-    <main className="max-w-5xl mx-auto p-4 space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Meus Filamentos</h1>
-          <p className="text-sm text-slate-500">{rolos.length} rolos cadastrados</p>
+    <main className="app-page">
+      <section className="dashboard-hero" aria-labelledby="dashboard-title">
+        <div className="dashboard-hero__image">
+          <Image
+            src="/banner%20(1).png"
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 700px) 100vw, 1180px"
+          />
         </div>
-        <nav className="flex flex-wrap gap-2" aria-label="Navegação principal">
-          <Link href="/perfis" className="border px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-50">
-            Perfis
-          </Link>
-          <Link href="/relatorios" className="border px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-50">
-            Relatórios
-          </Link>
-          <button type="button" onClick={handleSair} disabled={saindo}
-            className="border px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-50 disabled:opacity-50">
-            {saindo ? 'Saindo...' : 'Sair'}
-          </button>
-          <Link
-            href="/novo"
-            className="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700"
-          >
-            + Novo Filamento
-          </Link>
-        </nav>
-      </header>
+        <div className="dashboard-hero__content">
+          <span className="hero-kicker"><Boxes size={14} /> Gestão de materiais</span>
+          <h1 id="dashboard-title" className="dashboard-hero__title">
+            Seu estoque, <span className="dashboard-hero__accent">sob controle.</span>
+          </h1>
+          <p className="dashboard-hero__description">
+            Acompanhe seus rolos, pesagens e disponibilidade em um só lugar.
+          </p>
+        </div>
+      </section>
 
-      {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
+      {erro && <p role="alert" className="app-toast">{erro}</p>}
 
-      <input
-        type="search"
-        placeholder="Buscar por #código, cor, material ou marca..."
-        value={filtroTexto}
-        onChange={(e) => setFiltroTexto(e.target.value)}
-        className="w-full border rounded-xl p-3 bg-white shadow-sm text-sm"
-      />
+      <section className="stats-grid" aria-label="Resumo do estoque">
+        <article className="stat-card">
+          <span className="stat-card__icon"><Boxes size={20} /></span>
+          <span><span className="stat-card__label">Rolos cadastrados</span><strong className="stat-card__value">{rolos.length}</strong></span>
+        </article>
+        <article className="stat-card">
+          <span className="stat-card__icon"><PackageCheck size={20} /></span>
+          <span><span className="stat-card__label">Disponíveis</span><strong className="stat-card__value">{disponiveis}</strong></span>
+        </article>
+        <article className="stat-card stat-card--orange">
+          <span className="stat-card__icon"><CircleAlert size={20} /></span>
+          <span><span className="stat-card__label">Atenção (&le; 200 g)</span><strong className="stat-card__value">{alertas}</strong></span>
+        </article>
+        <article className="stat-card">
+          <span className="stat-card__icon"><Scale size={20} /></span>
+          <span><span className="stat-card__label">Peso em estoque</span><strong className="stat-card__value">{(pesoTotal / 1000).toFixed(1)} kg</strong></span>
+        </article>
+      </section>
 
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <section aria-labelledby="stock-heading">
+        <div className="stock-section-heading">
+          <div>
+            <h2 id="stock-heading">Meus filamentos</h2>
+            <p>{rolos.length} rolos no inventário</p>
+          </div>
+        </div>
+        <div className="stock-toolbar">
+          <label className="stock-search">
+            <Search size={17} aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Buscar por código, cor, material ou marca..."
+              value={filtroTexto}
+              onChange={(e) => setFiltroTexto(e.target.value)}
+              aria-label="Buscar filamentos"
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="stock-grid" aria-label="Rolos cadastrados">
         {rolosFiltrados.map((rolo) => (
           <FilamentoCard
             key={rolo.id}
@@ -192,12 +211,12 @@ export default function HomePage() {
             onPesarClick={() => handlePesarRapido(rolo)}
           />
         ))}
+        {rolosFiltrados.length === 0 && !erro && (
+          <p className="empty-state">
+            {rolos.length === 0 ? 'Nenhum rolo cadastrado ainda.' : 'Nenhum resultado para essa busca.'}
+          </p>
+        )}
       </section>
-      {rolosFiltrados.length === 0 && !erro && (
-        <p className="rounded-xl border bg-white p-6 text-center text-slate-600">
-          {rolos.length === 0 ? 'Nenhum rolo cadastrado ainda.' : 'Nenhum resultado para essa busca.'}
-        </p>
-      )}
     </main>
   );
 }

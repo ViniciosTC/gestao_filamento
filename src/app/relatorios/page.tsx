@@ -132,7 +132,7 @@ export default function RelatoriosPage() {
   if (loading) return <p className="p-6 text-slate-600">Calculando indicadores...</p>;
 
   return (
-    <main className="max-w-5xl mx-auto p-4 space-y-6 pb-16">
+    <main className="report-page">
       <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <Link href="/" className="text-sm text-slate-500 hover:text-slate-900">← Voltar ao catálogo</Link>

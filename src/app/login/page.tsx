@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { getErrorMessage } from '@/lib/domain';
+import Image from 'next/image';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -30,45 +31,59 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-      <form onSubmit={handleLogin} className="w-full max-w-sm bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-        <h1 className="text-xl font-bold text-slate-900">Controle de Filamentos 3D</h1>
-        {erro && <p className="text-sm text-red-600 bg-red-50 p-2 rounded">{erro}</p>}
-        
-        <div>
-          <label htmlFor="email" className="block text-sm font-medium text-slate-700">E-mail</label>
-          <input
-            id="email"
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full border rounded-lg p-2.5 text-slate-900"
+    <main className="login-screen">
+      <section className="login-visual" aria-label="Controle de filamentos 3D">
+        <div className="login-visual__image">
+          <Image
+            src="/banner%20(2).png"
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 700px) 0px, 55vw"
           />
         </div>
-
-        <div>
-          <label htmlFor="password" className="block text-sm font-medium text-slate-700">Senha</label>
-          <input
-            id="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full border rounded-lg p-2.5 text-slate-900"
-          />
+        <div className="login-visual__content">
+          <Image src="/logo.png" alt="Logo Controle de Filamentos 3D" width={108} height={108} />
+          <h2>Organize hoje.<br />Imprima melhor.</h2>
+          <p>Seu espaço para acompanhar filamentos, pesagens e perfis de impressão.</p>
         </div>
+      </section>
+      <section className="login-form-area">
+        <form onSubmit={handleLogin} className="login-form">
+          <p className="login-form__eyebrow">Controle de Filamentos 3D</p>
+          <h1>Bem-vindo de volta</h1>
+          <p className="login-form__intro">Entre com sua conta para acessar seu inventário.</p>
+          {erro && <p role="alert" className="login-form__error">{erro}</p>}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-slate-900 text-white py-2.5 rounded-lg font-medium hover:bg-slate-800 disabled:opacity-50"
-        >
-          {loading ? 'Entrando...' : 'Entrar'}
-        </button>
-      </form>
+          <label htmlFor="email">
+            E-mail
+            <input
+              id="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+
+          <label htmlFor="password">
+            Senha
+            <input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+
+          <button type="submit" disabled={loading}>
+            {loading ? 'Entrando...' : 'Entrar no sistema'}
+          </button>
+        </form>
+      </section>
     </main>
   );
 }

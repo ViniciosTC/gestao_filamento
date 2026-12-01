@@ -209,7 +209,7 @@ export default function PerfisPage() {
   ];
 
   return (
-    <main className="max-w-5xl mx-auto p-4 space-y-6">
+    <main className="form-page">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href="/" className="text-sm text-slate-500 hover:text-slate-900">← Voltar ao estoque</Link>

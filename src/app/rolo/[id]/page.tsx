@@ -311,7 +311,7 @@ function FichaRoloContent() {
     : null;
 
   return (
-    <main className="max-w-4xl mx-auto p-4 space-y-6 pb-16">
+    <main className="detail-page">
       {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
       <button onClick={() => router.push('/')} className="text-sm text-slate-600 hover:text-slate-900">
         ← Voltar ao catálogo

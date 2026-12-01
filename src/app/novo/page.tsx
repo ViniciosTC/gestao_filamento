@@ -188,7 +188,7 @@ export default function NovoFilamentoPage() {
   }
 
   return (
-    <main className="max-w-xl mx-auto p-4 space-y-6">
+    <main className="form-page">
       <h1 className="text-xl font-bold text-slate-900">Cadastrar Filamento e Rolos</h1>
 
       <form onSubmit={handleSalvar} className="space-y-4 bg-white p-5 rounded-2xl border shadow-sm">

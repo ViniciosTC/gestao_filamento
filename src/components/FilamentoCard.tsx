@@ -20,47 +20,63 @@ export function FilamentoCard({
   const percentual = pesoInicial > 0
     ? Math.max(0, Math.min(100, Math.round((pesoAtual / pesoInicial) * 100)))
     : 0;
+  const statusClass = situacao === 'Disponível'
+    ? 'filament-card__status--available'
+    : situacao === 'Em uso'
+      ? 'filament-card__status--use'
+      : situacao === 'Emprestado' || percentual < 20
+        ? 'filament-card__status--borrowed'
+        : '';
 
   return (
-    <div className="border rounded-xl p-4 bg-white shadow-sm flex flex-col justify-between gap-3">
-      {/* Clicar na foto ou no nome abre a Ficha Completa */}
-      <Link href={`/rolo/${id}`} className="flex gap-3 items-center group">
-        <Image
-          src={fotoUrl || '/icon.svg'}
-          alt={cor}
-          width={64}
-          height={64}
-          unoptimized
-          className="w-16 h-16 rounded-lg object-cover bg-slate-100"
-        />
-        <div>
-          <span className="text-xs font-mono text-slate-500">#{codigo} • {situacao}</span>
-          <h3 className="font-bold text-slate-900 leading-tight group-hover:text-emerald-600 transition">
-            {cor}
-          </h3>
-          <p className="text-sm text-slate-600">{material} • {marca}</p>
+    <article className="filament-card">
+      <Link href={`/rolo/${id}`} className="filament-card__product">
+        <span className="filament-card__photo">
+          <Image
+            src={fotoUrl || '/icon.svg'}
+            alt={cor}
+            width={64}
+            height={64}
+            unoptimized
+          />
+        </span>
+        <div className="filament-card__details">
+          <div className="filament-card__meta">
+            <span className="filament-card__code">#{codigo}</span>
+            <span className={`filament-card__status ${statusClass}`}>{situacao}</span>
+          </div>
+          <strong className="filament-card__title">{cor}</strong>
+          <p className="filament-card__subtitle">{material} • {marca}</p>
         </div>
       </Link>
 
       <div>
-        <div className="flex justify-between text-xs font-medium mb-1">
+        <div className="filament-card__weight">
           <span>{pesoAtual}g / {pesoInicial}g</span>
           <span>{percentual}%</span>
         </div>
-        <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+        <div
+          className="filament-card__track"
+          role="progressbar"
+          aria-label="Peso restante"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percentual}
+        >
           <div
-            className={`h-full ${percentual < 20 ? 'bg-red-500' : 'bg-emerald-600'}`}
+            className={`filament-card__fill${percentual < 20 ? ' filament-card__fill--low' : ''}`}
             style={{ width: `${percentual}%` }}
           />
         </div>
       </div>
 
       <button
+        type="button"
         onClick={onPesarClick}
-        className="w-full py-2 text-sm font-medium bg-slate-900 text-white rounded-lg active:scale-95 transition"
+        className="filament-card__action"
       >
-        Atualizar Peso
+        Atualizar peso
       </button>
-    </div>
+    </article>
   );
 }
