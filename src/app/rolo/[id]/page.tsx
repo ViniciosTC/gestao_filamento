@@ -576,7 +576,7 @@ function FichaRoloContent() {
   return (
     <main className="detail-page">
       {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
-      <button onClick={() => router.push('/')} className="text-sm text-slate-600 hover:text-slate-900">
+      <button onClick={() => router.push('/')} className="inline-flex min-h-[44px] items-center text-sm text-slate-600 hover:text-slate-900">
         ← Voltar ao catálogo
       </button>
 
@@ -587,15 +587,15 @@ function FichaRoloContent() {
             <span className="text-xs font-mono bg-slate-100 px-2 py-1 rounded text-slate-700">
               Rolo #{rolo.codigo_rolo}
             </span>
-            <h1 className="text-2xl font-bold text-slate-900 mt-1">{rolo.filamentos.cor}</h1>
-            <p className="text-slate-600">
+            <h1 className="mt-1 break-words text-2xl font-bold text-slate-900">{rolo.filamentos.cor}</h1>
+            <p className="break-words text-slate-600">
               {rolo.filamentos.materiais.nome} • {rolo.filamentos.marcas.nome} ({rolo.filamentos.nome_comercial})
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             <button type="button" onClick={() => setModoEdicao((value) => !value)}
-              className="border px-3 py-2 rounded-lg text-sm font-medium bg-white">
+              className="min-h-[44px] w-full rounded-lg border bg-white px-3 py-2 text-sm font-medium sm:w-auto">
               {modoEdicao ? 'Cancelar edição' : 'Editar ficha'}
             </button>
             <select
@@ -604,7 +604,7 @@ function FichaRoloContent() {
                 if (isSituacaoRolo(e.target.value)) void handleMudarSituacao(e.target.value);
               }}
               disabled={rolo.situacao === 'Emprestado'}
-              className="border rounded-lg px-3 py-2 text-sm font-medium bg-slate-50"
+              className="min-h-[44px] w-full rounded-lg border bg-slate-50 px-3 py-2 text-sm font-medium sm:w-auto"
             >
               <option value="Disponível">Disponível</option>
               <option value="Em uso">Em uso</option>
@@ -615,7 +615,7 @@ function FichaRoloContent() {
 
             <button
               onClick={handleAtualizarPeso}
-              className="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium"
+              className="min-h-[44px] w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white sm:w-auto"
             >
               Pesar Rolo
             </button>
@@ -624,22 +624,22 @@ function FichaRoloContent() {
 
         {/* Indicadores do Rolo */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t">
-          <div className="p-3 bg-slate-50 rounded-xl">
+          <div className="min-w-0 p-3 bg-slate-50 rounded-xl">
             <span className="text-xs text-slate-500 block">Peso Atual</span>
             <strong className="text-lg text-slate-900">{rolo.peso_atual_g}g</strong>
             <span className="text-xs text-slate-500 block">de {rolo.peso_inicial_g}g ({percentualRestante}%)</span>
           </div>
-          <div className="p-3 bg-slate-50 rounded-xl">
+          <div className="min-w-0 p-3 bg-slate-50 rounded-xl">
             <span className="text-xs text-slate-500 block">Consumo Acumulado</span>
             <strong className="text-lg text-slate-900">{consumoAcumulado}g</strong>
           </div>
-          <div className="p-3 bg-slate-50 rounded-xl">
+          <div className="min-w-0 p-3 bg-slate-50 rounded-xl">
             <span className="text-xs text-slate-500 block">Valor Aquisição</span>
             <strong className="text-lg text-slate-900">
               {rolo.valor_unitario ? `R$ ${Number(rolo.valor_unitario).toFixed(2)}` : '—'}
             </strong>
           </div>
-          <div className="p-3 bg-slate-50 rounded-xl">
+          <div className="min-w-0 p-3 bg-slate-50 rounded-xl">
             <span className="text-xs text-slate-500 block">Valor Residual Est.</span>
             <strong className="text-lg text-emerald-700">
               {valorResidual ? `R$ ${valorResidual}` : '—'}
@@ -648,8 +648,8 @@ function FichaRoloContent() {
         </div>
 
         {/* Controle de Empréstimo */}
-        <div className="pt-2 border-t flex flex-wrap items-center justify-between gap-2">
-          <div className="text-sm text-slate-600">
+        <div className="pt-2 border-t flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0 break-words text-sm text-slate-600">
             <strong>Localização:</strong> {rolo.localizacao || 'Não informada'} •{' '}
             <strong>Fornecedor:</strong> {rolo.fornecedor || '—'}
             {rolo.compras?.numero_nf && ` • NF: ${rolo.compras.numero_nf}`}
@@ -657,16 +657,16 @@ function FichaRoloContent() {
           </div>
 
           {emprestimoAtivo ? (
-            <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">
+            <div className="flex flex-col items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 sm:flex-row sm:items-center sm:gap-3">
               <span className="text-xs text-amber-900">
                 Emprestado para <strong>{emprestimoAtivo.responsavel}</strong> desde {emprestimoAtivo.data_saida}
               </span>
-              <button onClick={handleDevolver} className="text-xs bg-amber-600 text-white px-2.5 py-1 rounded">
+              <button onClick={handleDevolver} className="min-h-[44px] w-full rounded bg-amber-600 px-2.5 py-1 text-xs text-white sm:w-auto">
                 Registrar Devolução
               </button>
             </div>
           ) : (
-            <button onClick={handleEmprestar} className="text-xs border px-3 py-1.5 rounded-lg hover:bg-slate-50">
+            <button onClick={handleEmprestar} className="min-h-[44px] w-full rounded-lg border px-3 py-1.5 text-xs hover:bg-slate-50 sm:w-auto">
               Emprestar Rolo
             </button>
           )}
@@ -751,13 +751,13 @@ function FichaRoloContent() {
             <textarea rows={2} value={editObservacoes} onChange={(event) => setEditObservacoes(event.target.value)}
               className="mt-1 w-full border rounded-lg p-2 text-sm" />
           </label>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
             <button type="button" onClick={() => void salvarEdicao()}
-              className="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">Salvar alterações</button>
+              className="min-h-[44px] w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white sm:w-auto">Salvar alterações</button>
             <button type="button" onClick={() => void inativarRolo()}
-              className="border border-red-200 text-red-700 px-4 py-2 rounded-lg text-sm font-medium">Inativar rolo</button>
+              className="min-h-[44px] w-full rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 sm:w-auto">Inativar rolo</button>
             <button type="button" onClick={() => void tentarExcluirProduto()}
-              className="border px-4 py-2 rounded-lg text-sm font-medium">Excluir produto</button>
+              className="min-h-[44px] w-full rounded-lg border px-4 py-2 text-sm font-medium sm:w-auto">Excluir produto</button>
           </div>
         </section>
       )}
@@ -812,12 +812,12 @@ function FichaRoloContent() {
                   width={640} height={260} unoptimized className="w-full h-52 object-cover" />
               </a>
               <div className="p-3 bg-slate-50 flex justify-between items-start gap-2">
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="text-xs font-semibold text-slate-700 block">{fotoPrincipalRolo.categoria}</span>
                   {fotoPrincipalRolo.descricao && <span className="text-xs text-slate-500">{fotoPrincipalRolo.descricao}</span>}
                 </div>
                 <button type="button" onClick={() => handleExcluirFoto(fotoPrincipalRolo)}
-                  className="text-xs text-red-700 border border-red-200 px-2 py-1 rounded">
+                  className="min-h-[44px] shrink-0 rounded border border-red-200 px-2 py-1 text-xs text-red-700">
                   Excluir
                 </button>
               </div>
@@ -856,8 +856,8 @@ function FichaRoloContent() {
         <h2 className="font-bold text-slate-900">Histórico de Pesagens e Movimentações</h2>
         <div className="divide-y text-sm">
           {historico.map((item) => (
-            <div key={item.id} className="py-2.5 flex justify-between items-start gap-2">
-              <div>
+            <div key={item.id} className="py-2.5 flex flex-col justify-between items-start gap-2 sm:flex-row">
+              <div className="min-w-0 break-words">
                 <span className="font-medium text-slate-800">{item.tipo}</span>
                 {item.peso_novo_g !== null && (
                   <span className="text-slate-600">
@@ -871,7 +871,7 @@ function FichaRoloContent() {
                 )}
                 {item.observacao && <p className="text-xs text-slate-500">{item.observacao}</p>}
               </div>
-              <span className="text-xs text-slate-400 whitespace-nowrap">
+              <span className="text-xs text-slate-400 sm:whitespace-nowrap">
                 {new Date(item.criado_em).toLocaleString('pt-BR')}
               </span>
             </div>

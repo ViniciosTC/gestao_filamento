@@ -436,10 +436,10 @@ export default function RelatoriosPage() {
           <Link href="/" className="text-sm text-slate-500 hover:text-slate-900">← Voltar ao catálogo</Link>
           <h1 className="text-2xl font-bold text-slate-900">Painel e Relatórios</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href="/notas" className="px-3 py-2 rounded-lg border bg-white text-sm text-slate-700">Notas fiscais</Link>
-          <button onClick={exportarExcel} className="bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">Exportar Excel</button>
-          <button onClick={exportarPDF} className="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">Exportar PDF</button>
+        <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center">
+          <Link href="/notas" className="flex min-h-[44px] w-full items-center justify-center rounded-lg border bg-white px-3 py-2 text-sm text-slate-700 sm:w-auto">Notas fiscais</Link>
+          <button onClick={exportarExcel} className="min-h-[44px] w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white sm:w-auto">Exportar Excel</button>
+          <button onClick={exportarPDF} className="min-h-[44px] w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white sm:w-auto">Exportar PDF</button>
         </div>
       </header>
 
@@ -466,7 +466,7 @@ export default function RelatoriosPage() {
         </div>
       </section>
 
-      <nav className="flex flex-wrap gap-2" aria-label="Seções do relatório">
+      <nav className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap" aria-label="Seções do relatório">
         {([
           ['estoque', 'Estoque'],
           ['materiais', 'Materiais e marcas'],
@@ -475,7 +475,7 @@ export default function RelatoriosPage() {
           ['compras', 'Histórico de compras'],
         ] as [AbaRelatorio, string][]).map(([valor, rotulo]) => (
           <button key={valor} type="button" onClick={() => setAba(valor)}
-            className={`px-3 py-2 rounded-lg text-sm border ${aba === valor ? 'bg-slate-900 text-white' : 'bg-white'}`}>
+            className={`min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm sm:w-auto ${aba === valor ? 'bg-slate-900 text-white' : 'bg-white'}`}>
             {rotulo}
           </button>
         ))}
@@ -502,14 +502,14 @@ export default function RelatoriosPage() {
 
       {aba === 'estoque' && (
         <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <h2 className="font-bold">Estoque baixo (≤ {limiteAlerta}g)</h2>
             <input type="number" value={limiteAlerta} onChange={(event) => setLimiteAlerta(Number(event.target.value))}
-              className="w-24 border rounded-lg p-1.5 text-sm text-right" />
+              className="min-h-[44px] w-full border rounded-lg p-1.5 text-right sm:w-24" />
           </div>
           {estoqueBaixo.map((rolo) => (
-            <div key={rolo.id} className="py-2 border-b text-sm flex justify-between">
-              <Link href={`/rolo/${rolo.id}`}><strong>#{rolo.codigo_rolo}</strong> — {rolo.filamentos?.cor}</Link>
+            <div key={rolo.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm">
+              <Link href={`/rolo/${rolo.id}`} className="min-w-0 break-words"><strong>#{rolo.codigo_rolo}</strong> — {rolo.filamentos?.cor}</Link>
               <span className="font-bold text-red-600">{rolo.peso_atual_g}g</span>
             </div>
           ))}
@@ -545,9 +545,9 @@ export default function RelatoriosPage() {
             const rolo = rolos.find((r) => r.id === item.rolo_id);
             return !rolosFiltrados.length || rolosFiltrados.some((r) => r.id === item.rolo_id);
           }).map((item) => (
-            <div key={item.id} className="border-b py-2 text-sm flex justify-between items-center">
-              <span>Rolo #{item.rolos?.codigo_rolo ?? '—'} — <strong>{item.responsavel}</strong> desde {item.data_saida}</span>
-              <Link href={`/rolo/${item.rolo_id}`} className="text-blue-700 underline">Abrir ficha</Link>
+            <div key={item.id} className="flex flex-col justify-between gap-2 border-b py-2 text-sm sm:flex-row sm:items-center">
+              <span className="min-w-0 break-words">Rolo #{item.rolos?.codigo_rolo ?? '—'} — <strong>{item.responsavel}</strong> desde {item.data_saida}</span>
+              <Link href={`/rolo/${item.rolo_id}`} className="text-blue-700 underline sm:shrink-0">Abrir ficha</Link>
             </div>
           ))}
           {emprestimos.length === 0 && <p className="text-sm text-slate-500">Nenhum empréstimo ativo.</p>}
@@ -558,8 +558,8 @@ export default function RelatoriosPage() {
         <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-2">
           <h2 className="font-bold">Rolos vazios e descartados</h2>
           {[...vazios, ...descartados].map((rolo) => (
-            <div key={rolo.id} className="border-b py-2 text-sm flex justify-between">
-              <Link href={`/rolo/${rolo.id}`}><strong>#{rolo.codigo_rolo}</strong> — {rolo.filamentos?.cor}</Link>
+            <div key={rolo.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm">
+              <Link href={`/rolo/${rolo.id}`} className="min-w-0 break-words"><strong>#{rolo.codigo_rolo}</strong> — {rolo.filamentos?.cor}</Link>
               <span>{rolo.situacao}</span>
             </div>
           ))}
@@ -572,8 +572,8 @@ export default function RelatoriosPage() {
         <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-2">
           <h2 className="font-bold">Histórico de compras</h2>
           {compras.map((compra) => (
-            <div key={compra.id} className="border-b py-2 text-sm flex justify-between gap-3">
-              <span>
+            <div key={compra.id} className="flex flex-col justify-between gap-2 border-b py-2 text-sm sm:flex-row sm:gap-3">
+              <span className="min-w-0 break-words">
                 <strong>{compra.numero_nf || 'Sem nota fiscal'}</strong> • {compra.data_aquisicao}
                 {' '}• {compra.fornecedor || 'Fornecedor não informado'}
               </span>

@@ -224,7 +224,7 @@ export default function NotasPage() {
             <div className="flex justify-end border-t px-4 py-3 sm:px-5">
               <button type="button" onClick={() => void excluirNota(compra)}
                 disabled={excluindoId === compra.id}
-                className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 disabled:opacity-50">
+                className="min-h-[44px] w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 disabled:opacity-50 sm:w-auto">
                 {excluindoId === compra.id ? 'Excluindo...' : 'Excluir nota'}
               </button>
             </div>

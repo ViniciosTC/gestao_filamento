@@ -352,7 +352,7 @@ export default function NovoFilamentoPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button type="button" onClick={() => setModoCadastro('compra')}
             aria-pressed={modoCadastro === 'compra'}
-            className={`px-3 py-2.5 rounded-lg border text-sm font-semibold ${modoCadastro === 'compra' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}>
+            className={`min-h-[44px] w-full rounded-lg border px-3 py-2.5 text-sm font-semibold sm:w-auto ${modoCadastro === 'compra' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}>
             Cadastrar Nota Fiscal (com vários produtos)
           </button>
           <button type="button" onClick={() => {
@@ -371,7 +371,7 @@ export default function NovoFilamentoPage() {
             })));
           }}
             aria-pressed={modoCadastro === 'avulso'}
-            className={`px-3 py-2.5 rounded-lg border text-sm font-semibold ${modoCadastro === 'avulso' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}>
+            className={`min-h-[44px] w-full rounded-lg border px-3 py-2.5 text-sm font-semibold sm:w-auto ${modoCadastro === 'avulso' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}>
             Cadastrar Rolo Avulso
           </button>
         </div>
@@ -379,7 +379,7 @@ export default function NovoFilamentoPage() {
         {modoCadastro === 'compra' ? (
           <>
         <h2 className="font-semibold text-slate-800 border-b pb-2">Nota fiscal e compra</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-xs font-medium text-slate-600">Número da NF *
             <input required value={numeroNota} onChange={(e) => setNumeroNota(e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
           </label>
@@ -437,7 +437,7 @@ export default function NovoFilamentoPage() {
             <legend className="px-2 text-sm font-semibold text-slate-700">
               {modoCadastro === 'compra' ? `Produto ${index + 1}` : 'Rolo avulso'}
             </legend>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600">Material *</label>
                 <select value={item.materialId} onChange={(e) => atualizarItem(index, 'materialId', e.target.value)} required className="mt-1 w-full border rounded-lg p-2 text-sm">
@@ -462,7 +462,7 @@ export default function NovoFilamentoPage() {
                 <input required value={item.nomeComercial} onChange={(e) => atualizarItem(index, 'nomeComercial', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <label className="text-xs font-medium text-slate-600">Cor *
                 <input required value={item.cor} onChange={(e) => atualizarItem(index, 'cor', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
@@ -482,7 +482,7 @@ export default function NovoFilamentoPage() {
                   className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <label className="text-xs font-medium text-slate-600">Peso inicial g
                 <input type="number" min="0.01" step="0.01" value={item.pesoInicial} onChange={(e) => atualizarItem(index, 'pesoInicial', Number(e.target.value))} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
@@ -500,18 +500,18 @@ export default function NovoFilamentoPage() {
               <textarea value={item.observacoes} onChange={(e) => atualizarItem(index, 'observacoes', e.target.value)} rows={2} className="mt-1 w-full border rounded-lg p-2 text-sm" />
             </label>
             {modoCadastro === 'compra' && itens.length > 1 && (
-              <button type="button" onClick={() => setItens((atuais) => atuais.filter((_, itemIndex) => itemIndex !== index))} className="text-xs text-red-700">
+              <button type="button" onClick={() => setItens((atuais) => atuais.filter((_, itemIndex) => itemIndex !== index))} className="min-h-[44px] text-xs text-red-700">
                 Remover item
               </button>
             )}
           </fieldset>
         ))}
         {modoCadastro === 'compra' && (
-          <button type="button" onClick={() => setItens((atuais) => [...atuais, { ...itemInicial(), materialId: materiais[0]?.id ?? '' }])} className="border px-3 py-2 rounded-lg text-sm">
+          <button type="button" onClick={() => setItens((atuais) => [...atuais, { ...itemInicial(), materialId: materiais[0]?.id ?? '' }])} className="min-h-[44px] w-full border px-3 py-2 rounded-lg text-sm sm:w-auto">
             + Adicionar produto
           </button>
         )}
-        <button type="submit" disabled={loading || materiais.length === 0} className="w-full bg-slate-900 text-white py-2.5 rounded-lg font-medium disabled:opacity-50">
+        <button type="submit" disabled={loading || materiais.length === 0} className="min-h-[44px] w-full bg-slate-900 text-white py-2.5 rounded-lg font-medium disabled:opacity-50">
           {loading ? 'Salvando...' : modoCadastro === 'compra' ? 'Salvar Nota Fiscal e gerar rolos' : 'Cadastrar rolo avulso'}
         </button>
       </form>

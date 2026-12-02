@@ -80,7 +80,7 @@ export function UploadFotoForm({ roloId, onSucesso }: {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div>
           <label htmlFor={`${inputId}-camera`}
-            className="block w-full text-center py-2.5 bg-slate-900 text-white rounded-lg text-sm font-medium cursor-pointer">
+            className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-slate-900 py-2.5 text-center text-sm font-medium text-white cursor-pointer">
             {enviando ? 'Enviando...' : 'Tirar foto'}
           </label>
           <input
@@ -95,7 +95,7 @@ export function UploadFotoForm({ roloId, onSucesso }: {
         </div>
         <div>
           <label htmlFor={`${inputId}-galeria`}
-            className="block w-full text-center py-2.5 border border-slate-300 bg-white text-slate-800 rounded-lg text-sm font-medium cursor-pointer">
+            className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-slate-300 bg-white py-2.5 text-center text-sm font-medium text-slate-800 cursor-pointer">
             {enviando ? 'Enviando...' : 'Escolher da galeria'}
           </label>
           <input
