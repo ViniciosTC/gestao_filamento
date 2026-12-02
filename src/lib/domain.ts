@@ -62,6 +62,9 @@ export interface PerfilImpressao {
 
 export interface RoloDetalhe extends CatalogoRolo {
   filamento_id: string;
+  compra_id: string | null;
+  item_compra_id: string | null;
+  numero_nf: string | null;
   valor_unitario: number | null;
   fornecedor: string | null;
   localizacao: string | null;

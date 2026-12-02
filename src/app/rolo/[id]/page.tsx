@@ -31,6 +31,13 @@ function isSituacaoRolo(value: string): value is SituacaoRolo {
     value === 'Descartado';
 }
 
+interface NotaFiscalEdicao {
+  id: string;
+  numero_nf: string;
+  data_aquisicao: string;
+  fornecedor: string | null;
+}
+
 export default function FichaRoloPage() {
   return (
     <Suspense fallback={<p className="p-6 text-slate-600">Carregando ficha...</p>}>
@@ -55,6 +62,7 @@ function FichaRoloContent() {
   const [modoEdicao, setModoEdicao] = useState(false);
   const [materiaisEdicao, setMateriaisEdicao] = useState<{ id: string; nome: string }[]>([]);
   const [marcasEdicao, setMarcasEdicao] = useState<{ id: string; nome: string }[]>([]);
+  const [notasEdicao, setNotasEdicao] = useState<NotaFiscalEdicao[]>([]);
   const [editLocalizacao, setEditLocalizacao] = useState('');
   const [editFornecedor, setEditFornecedor] = useState('');
   const [editValor, setEditValor] = useState('');
@@ -67,6 +75,7 @@ function FichaRoloContent() {
   const [editDescricao, setEditDescricao] = useState('');
   const [editMaterialId, setEditMaterialId] = useState('');
   const [editMarcaId, setEditMarcaId] = useState('');
+  const [editNumeroNota, setEditNumeroNota] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -116,7 +125,8 @@ function FichaRoloContent() {
 
       const [{ data: f, error: fotosError }, { data: h, error: historicoError },
         { data: emp, error: emprestimoError }, { data: p, error: perfisError },
-        { data: mats, error: materiaisError }, { data: marcas, error: marcasError }] = await Promise.all([
+        { data: mats, error: materiaisError }, { data: marcas, error: marcasError },
+        { data: compras, error: comprasError }] = await Promise.all([
         supabase
           .from('fotografias')
           .select('*')
@@ -139,15 +149,21 @@ function FichaRoloContent() {
           .eq('material_id', filamento.material_id),
         supabase.from('materiais').select('id, nome').order('nome'),
         supabase.from('marcas').select('id, nome').order('nome'),
+        supabase.from('compras').select('id, numero_nf, data_aquisicao, fornecedor')
+          .not('numero_nf', 'is', null).order('data_aquisicao', { ascending: false }),
       ]);
 
       if (!active) return;
-      const queryError = fotosError || historicoError || emprestimoError || perfisError || materiaisError || marcasError;
+      const queryError = fotosError || historicoError || emprestimoError || perfisError ||
+        materiaisError || marcasError || comprasError;
       if (queryError) throw queryError;
 
       setRolo(roloCarregado);
       setMateriaisEdicao(mats ?? []);
       setMarcasEdicao(marcas ?? []);
+      setNotasEdicao((compras ?? []).filter(
+        (compra): compra is NotaFiscalEdicao => Boolean(compra.numero_nf)
+      ));
       setEditLocalizacao(roloCarregado.localizacao ?? '');
       setEditFornecedor(roloCarregado.fornecedor ?? '');
       setEditValor(roloCarregado.valor_unitario?.toString() ?? '');
@@ -160,6 +176,7 @@ function FichaRoloContent() {
       setEditDescricao((filamento as typeof filamento & { descricao?: string }).descricao ?? '');
       setEditMaterialId(filamento.material_id);
       setEditMarcaId(filamento.marca_id);
+      setEditNumeroNota(roloCarregado.compras?.numero_nf ?? '');
       setFotos((f ?? []).filter((foto) =>
         foto.categoria === 'Principal - Rolo/Cor' || foto.categoria === 'Complementar'
       ));
@@ -256,7 +273,74 @@ function FichaRoloContent() {
         return;
       }
       setErro('');
+      let novoItemCriadoId: string | null = null;
+      let itemAtualizado: { id: string; quantidadeAnterior: number } | null = null;
       try {
+        let compraId: string | null = null;
+        let itemCompraId: string | null = null;
+        if (editNumeroNota.trim()) {
+          const { data: comprasEncontradas, error: buscaCompraError } = await supabase
+            .from('compras')
+            .select('id')
+            .eq('numero_nf', editNumeroNota.trim())
+            .limit(2);
+          if (buscaCompraError) throw buscaCompraError;
+          if (comprasEncontradas?.length !== 1) {
+            throw new Error(
+              comprasEncontradas?.length
+                ? 'Há mais de uma nota com esse número. Corrija os registros antes de vincular o rolo.'
+                : 'Não foi encontrada uma nota fiscal com esse número.'
+            );
+          }
+          compraId = comprasEncontradas[0].id;
+
+          const { data: itensExistentes, error: buscaItemError } = await supabase
+            .from('itens_compra')
+            .select('id, quantidade, peso_inicial_g, valor_unitario')
+            .eq('compra_id', compraId)
+            .eq('filamento_id', rolo.filamento_id)
+            .order('criado_em');
+          if (buscaItemError) throw buscaItemError;
+          const exatos = (itensExistentes ?? []).filter((item) =>
+            Number(item.peso_inicial_g) === Number(rolo.peso_inicial_g) &&
+            (item.valor_unitario === null
+              ? valor === null
+              : Number(item.valor_unitario) === valor)
+          );
+          const itemExistente = exatos[0] ??
+            ((itensExistentes ?? []).length === 1 ? itensExistentes?.[0] : undefined);
+
+          if (itemExistente) {
+            itemCompraId = itemExistente.id;
+            if (itemCompraId !== rolo.item_compra_id && rolo.compra_id !== compraId) {
+              const { error: atualizarItemError } = await supabase
+                .from('itens_compra')
+                .update({ quantidade: itemExistente.quantidade + 1 })
+                .eq('id', itemExistente.id);
+              if (atualizarItemError) throw atualizarItemError;
+              itemAtualizado = {
+                id: itemExistente.id,
+                quantidadeAnterior: itemExistente.quantidade,
+              };
+            }
+          } else {
+            const { data: itemCriado, error: criarItemError } = await supabase
+              .from('itens_compra')
+              .insert({
+                compra_id: compraId,
+                filamento_id: rolo.filamento_id,
+                quantidade: 1,
+                peso_inicial_g: rolo.peso_inicial_g,
+                valor_unitario: valor,
+              })
+              .select('id')
+              .single();
+            if (criarItemError) throw criarItemError;
+            itemCompraId = itemCriado.id;
+            novoItemCriadoId = itemCriado.id;
+          }
+        }
+
         const { error: produtoError } = await supabase.from('filamentos').update({
           material_id: editMaterialId,
           marca_id: editMarcaId,
@@ -274,6 +358,9 @@ function FichaRoloContent() {
           fornecedor: editFornecedor.trim() || null,
           valor_unitario: valor,
           observacoes: editObservacoes.trim() || null,
+          compra_id: compraId,
+          item_compra_id: itemCompraId,
+          numero_nf: compraId ? editNumeroNota.trim() : null,
         }).eq('id', rolo.id);
         if (roloError) throw roloError;
 
@@ -287,7 +374,23 @@ function FichaRoloContent() {
         setModoEdicao(false);
         setReloadKey((key) => key + 1);
       } catch (error: unknown) {
-        setErro(`Não foi possível salvar a edição: ${getErrorMessage(error)}`);
+        const cleanupErrors: string[] = [];
+        if (novoItemCriadoId) {
+          const { error: cleanupError } = await supabase
+            .from('itens_compra').delete().eq('id', novoItemCriadoId);
+          if (cleanupError) cleanupErrors.push(cleanupError.message);
+        }
+        if (itemAtualizado) {
+          const { error: cleanupError } = await supabase
+            .from('itens_compra')
+            .update({ quantidade: itemAtualizado.quantidadeAnterior })
+            .eq('id', itemAtualizado.id);
+          if (cleanupError) cleanupErrors.push(cleanupError.message);
+        }
+        setErro(
+          `Não foi possível salvar a edição: ${getErrorMessage(error)}` +
+          (cleanupErrors.length ? ` Falha ao reverter item da nota: ${cleanupErrors.join('; ')}` : '')
+        );
       }
     }
 
@@ -574,6 +677,22 @@ function FichaRoloContent() {
         <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-4">
           <h2>Editar dados do rolo e produto</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="text-xs font-medium text-slate-600">Número da Nota Fiscal
+              <input
+                list="notas-fiscais-edicao"
+                value={editNumeroNota}
+                onChange={(event) => setEditNumeroNota(event.target.value)}
+                placeholder="Sem vínculo com nota"
+                className="mt-1 w-full border rounded-lg p-2 text-sm"
+              />
+              <datalist id="notas-fiscais-edicao">
+                {notasEdicao.map((nota) => (
+                  <option key={nota.id} value={nota.numero_nf}>
+                    {nota.data_aquisicao}{nota.fornecedor ? ` · ${nota.fornecedor}` : ''}
+                  </option>
+                ))}
+              </datalist>
+            </label>
             <label className="text-xs font-medium text-slate-600">Localização
               <input value={editLocalizacao} onChange={(event) => setEditLocalizacao(event.target.value)}
                 className="mt-1 w-full border rounded-lg p-2 text-sm" />

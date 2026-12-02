@@ -10,6 +10,9 @@ import { firstRelation, getErrorMessage, SituacaoRolo } from '@/lib/domain';
 
 interface RoloRelatorio {
   id: string;
+  filamento_id: string;
+  compra_id: string | null;
+  item_compra_id: string | null;
   codigo_rolo: number;
   peso_inicial_g: number;
   peso_atual_g: number;
@@ -44,12 +47,51 @@ interface CompraRelatorio {
   valor_total: number | null;
 }
 
+interface ItemCompraRelatorio {
+  id: string;
+  compra_id: string;
+  filamento_id: string;
+  quantidade: number;
+  peso_inicial_g: number;
+  valor_unitario: number | null;
+  filamentos: {
+    cor: string;
+    nome_comercial: string;
+    materiais: { nome: string } | null;
+    marcas: { nome: string } | null;
+  } | null;
+}
+
+interface LinhaResumoNota {
+  quantidade: number;
+  material: string;
+  cor: string;
+  marca: string;
+  pesoInicial: number;
+  pesoAtual: number;
+  percentual: string;
+  valorUnitario: number | null;
+  valorTotal: number;
+}
+
+interface ResumoNota {
+  numero: string;
+  data: string;
+  linhas: LinhaResumoNota[];
+  valorTotal: number;
+}
+
 type AbaRelatorio = 'estoque' | 'materiais' | 'emprestados' | 'inativos' | 'compras';
+
+function dataBrasileira(data: string) {
+  return new Date(`${data}T00:00:00`).toLocaleDateString('pt-BR');
+}
 
 export default function RelatoriosPage() {
   const [rolos, setRolos] = useState<RoloRelatorio[]>([]);
   const [emprestimos, setEmprestimos] = useState<EmprestimoRelatorio[]>([]);
   const [compras, setCompras] = useState<CompraRelatorio[]>([]);
+  const [itensCompra, setItensCompra] = useState<ItemCompraRelatorio[]>([]);
   const [aba, setAba] = useState<AbaRelatorio>('estoque');
   const [materialFiltro, setMaterialFiltro] = useState('Todos');
   const [marcaFiltro, setMarcaFiltro] = useState('Todos');
@@ -62,9 +104,9 @@ export default function RelatoriosPage() {
     let active = true;
     void (async () => {
       try {
-        const [resultadoRolos, resultadoEmprestimos, resultadoCompras] = await Promise.all([
+        const [resultadoRolos, resultadoEmprestimos, resultadoCompras, resultadoItens] = await Promise.all([
           supabase.from('rolos').select(`
-            id, codigo_rolo, peso_inicial_g, peso_atual_g, valor_unitario,
+            id, filamento_id, compra_id, item_compra_id, codigo_rolo, peso_inicial_g, peso_atual_g, valor_unitario,
             fornecedor, localizacao, situacao, data_compra, ativo,
             filamentos ( cor, nome_comercial, materiais(nome), marcas(nome) )
           `).order('codigo_rolo'),
@@ -72,9 +114,12 @@ export default function RelatoriosPage() {
             .is('data_devolucao', null).order('data_saida', { ascending: false }),
           supabase.from('compras').select('id, numero_nf, data_aquisicao, fornecedor, valor_total')
             .order('data_aquisicao', { ascending: false }),
+          supabase.from('itens_compra')
+            .select('id, compra_id, filamento_id, quantidade, peso_inicial_g, valor_unitario, filamentos(cor, nome_comercial, materiais(nome), marcas(nome))'),
         ]);
         if (!active) return;
-        const queryError = resultadoRolos.error || resultadoEmprestimos.error || resultadoCompras.error;
+        const queryError = resultadoRolos.error || resultadoEmprestimos.error ||
+          resultadoCompras.error || resultadoItens.error;
         if (queryError) throw queryError;
 
         setRolos((resultadoRolos.data ?? []).map((row) => {
@@ -94,6 +139,17 @@ export default function RelatoriosPage() {
           rolos: firstRelation(item.rolos),
         })));
         setCompras(resultadoCompras.data ?? []);
+        setItensCompra((resultadoItens.data ?? []).map((item) => {
+          const filamento = firstRelation(item.filamentos);
+          return {
+            ...item,
+            filamentos: filamento ? {
+              ...filamento,
+              materiais: firstRelation(filamento.materiais),
+              marcas: firstRelation(filamento.marcas),
+            } : null,
+          };
+        }));
       } catch (error: unknown) {
         if (active) setErro(getErrorMessage(error));
       } finally {
@@ -157,7 +213,7 @@ export default function RelatoriosPage() {
   }
 
   function montarLinhasExportacao() {
-    return rolosFiltrados.map((rolo) => {
+    return rolos.map((rolo) => {
       const percentual = rolo.peso_inicial_g > 0
         ? ((Number(rolo.peso_atual_g) / Number(rolo.peso_inicial_g)) * 100).toFixed(1) + '%'
         : '0%';
@@ -180,29 +236,192 @@ export default function RelatoriosPage() {
     });
   }
 
+  function montarResumoNotas(): ResumoNota[] {
+    return compras.map((compra) => {
+      const itensDaCompra = itensCompra.filter((item) => item.compra_id === compra.id);
+      const rolosUsados = new Set<string>();
+      const linhas: LinhaResumoNota[] = itensDaCompra.map((item) => {
+        const rolosDoItem = rolos.filter((rolo) =>
+          !rolosUsados.has(rolo.id) && (
+            rolo.item_compra_id === item.id ||
+            (!rolo.item_compra_id &&
+              rolo.compra_id === compra.id &&
+              rolo.filamento_id === item.filamento_id)
+          )
+        );
+        rolosDoItem.forEach((rolo) => rolosUsados.add(rolo.id));
+        const quantidade = Math.max(item.quantidade, rolosDoItem.length);
+        const pesoInicialRolos = rolosDoItem.reduce(
+          (total, rolo) => total + Number(rolo.peso_inicial_g || 0), 0
+        );
+        const pesoInicial = pesoInicialRolos +
+          Math.max(0, item.quantidade - rolosDoItem.length) * Number(item.peso_inicial_g || 0);
+        const pesoAtual = rolosDoItem.reduce(
+          (total, rolo) => total + Number(rolo.peso_atual_g || 0), 0
+        );
+        const valorUnitario = item.valor_unitario === null ? null : Number(item.valor_unitario);
+        return {
+          quantidade,
+          material: item.filamentos?.materiais?.nome || '',
+          cor: item.filamentos?.cor || item.filamentos?.nome_comercial || '',
+          marca: item.filamentos?.marcas?.nome || '',
+          pesoInicial,
+          pesoAtual,
+          percentual: pesoInicial > 0 ? `${((pesoAtual / pesoInicial) * 100).toFixed(1)}%` : '0%',
+          valorUnitario,
+          valorTotal: (valorUnitario ?? 0) * item.quantidade,
+        };
+      });
+
+      const rolosSemItem = rolos.filter((rolo) =>
+        rolo.compra_id === compra.id && !rolosUsados.has(rolo.id)
+      );
+      const gruposSemItem = new Map<string, RoloRelatorio[]>();
+      rolosSemItem.forEach((rolo) => {
+        const grupo = gruposSemItem.get(rolo.filamento_id) ?? [];
+        grupo.push(rolo);
+        gruposSemItem.set(rolo.filamento_id, grupo);
+      });
+      gruposSemItem.forEach((grupo) => {
+        const primeiro = grupo[0];
+        const pesoInicial = grupo.reduce((total, rolo) => total + Number(rolo.peso_inicial_g || 0), 0);
+        const pesoAtual = grupo.reduce((total, rolo) => total + Number(rolo.peso_atual_g || 0), 0);
+        const valorUnitario = primeiro.valor_unitario === null ? null : Number(primeiro.valor_unitario);
+        linhas.push({
+          quantidade: grupo.length,
+          material: primeiro.filamentos?.materiais?.nome || '',
+          cor: primeiro.filamentos?.cor || primeiro.filamentos?.nome_comercial || '',
+          marca: primeiro.filamentos?.marcas?.nome || '',
+          pesoInicial,
+          pesoAtual,
+          percentual: pesoInicial > 0 ? `${((pesoAtual / pesoInicial) * 100).toFixed(1)}%` : '0%',
+          valorUnitario,
+          valorTotal: (valorUnitario ?? 0) * grupo.length,
+        });
+      });
+
+      return {
+        numero: compra.numero_nf || 'Sem número',
+        data: dataBrasileira(compra.data_aquisicao),
+        linhas,
+        valorTotal: linhas.reduce((total, linha) => total + linha.valorTotal, 0),
+      };
+    });
+  }
+
   function exportarExcel() {
+    const colunasResumo = [
+      'Qtd',
+      'Tipo de Filamento',
+      'Cor / Especificação',
+      'Marca',
+      'Peso Ini (g)',
+      'Peso Atual (g)',
+      '% Restante',
+      'Valor Unit. (R$)',
+      'Valor Total (R$)',
+    ];
+    const resumo = montarResumoNotas();
+    const linhasResumo: (string | number | null)[][] = [];
+    resumo.forEach((nota) => {
+      linhasResumo.push([`NOTA FISCAL: ${nota.numero} | Data de Compra: ${nota.data}`]);
+      linhasResumo.push(colunasResumo);
+      nota.linhas.forEach((linha) => linhasResumo.push([
+        linha.quantidade,
+        linha.material,
+        linha.cor,
+        linha.marca,
+        linha.pesoInicial,
+        linha.pesoAtual,
+        linha.percentual,
+        linha.valorUnitario,
+        linha.valorTotal,
+      ]));
+      linhasResumo.push([
+        `TOTAL NOTA FISCAL ${nota.numero}`,
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        nota.valorTotal,
+      ]);
+      linhasResumo.push([]);
+    });
+    if (resumo.length === 0) {
+      linhasResumo.push(['Resumo por Nota Fiscal']);
+      linhasResumo.push(colunasResumo);
+    }
+
+    const planilhaResumo = XLSX.utils.aoa_to_sheet(linhasResumo);
+    planilhaResumo['!cols'] = [
+      { wch: 10 }, { wch: 22 }, { wch: 24 }, { wch: 18 }, { wch: 15 },
+      { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 18 },
+    ];
     const dados = montarLinhasExportacao();
-    const planilha = XLSX.utils.json_to_sheet(dados);
+    const planilhaEstoque = XLSX.utils.json_to_sheet(dados);
     const pasta = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(pasta, planilha, 'Estoque filtrado');
+    XLSX.utils.book_append_sheet(pasta, planilhaResumo, 'Resumo por Nota Fiscal');
+    XLSX.utils.book_append_sheet(pasta, planilhaEstoque, 'Estoque Detalhado');
     XLSX.writeFile(pasta, `estoque-filamentos-${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
 
   function exportarPDF() {
     const dados = montarLinhasExportacao();
+    const resumo = montarResumoNotas();
     const doc = new jsPDF({ orientation: 'landscape' });
     doc.setFontSize(14);
     doc.text('Relatório de Estoque - Filamentos 3D', 14, 15);
     doc.setFontSize(10);
-    doc.text(
-      `Rolos: ${dados.length} | Peso ativo: ${(pesoTotalAtivo / 1000).toFixed(2)} kg | Residual: R$ ${valorResidualTotal.toFixed(2)}`,
-      14,
-      22
-    );
+    doc.text('Resumo por Nota Fiscal', 14, 22);
+    let inicioDetalhado = 32;
+    if (resumo.length > 0) {
+      let finalResumo = 26;
+      const linhasPdf = resumo.flatMap((nota) => [
+        [{
+          content: `NOTA FISCAL: ${nota.numero} | Data de Compra: ${nota.data}`,
+          colSpan: 10,
+          styles: { fontStyle: 'bold' as const, fillColor: [226, 232, 240] as [number, number, number] },
+        }],
+        ...nota.linhas.map((linha) => [
+          '', linha.quantidade, linha.material, linha.cor, linha.marca,
+          linha.pesoInicial, linha.pesoAtual, linha.percentual,
+          linha.valorUnitario === null ? '' : linha.valorUnitario.toFixed(2),
+          linha.valorTotal.toFixed(2),
+        ]),
+        [{
+          content: `TOTAL NOTA FISCAL ${nota.numero}: R$ ${nota.valorTotal.toFixed(2)}`,
+          colSpan: 10,
+          styles: { fontStyle: 'bold' as const },
+        }],
+      ]);
+      autoTable(doc, {
+        head: [[
+          'Nota / Data', 'Qtd', 'Tipo de Filamento', 'Cor / Especificação', 'Marca',
+          'Peso Ini (g)', 'Peso Atual (g)', '% Restante', 'Valor Unit. (R$)', 'Valor Total (R$)',
+        ]],
+        body: linhasPdf,
+        startY: 26,
+        styles: { fontSize: 6.5, cellPadding: 1.5 },
+        headStyles: { fillColor: [219, 228, 245] },
+        didDrawPage: (dadosPagina) => {
+          if (dadosPagina.cursor) finalResumo = dadosPagina.cursor.y;
+        },
+      });
+      inicioDetalhado = finalResumo + 10;
+    } else {
+      doc.setFontSize(9);
+      doc.text('Nenhuma nota fiscal cadastrada.', 14, 29);
+      inicioDetalhado = 36;
+    }
+    doc.setFontSize(12);
+    doc.text('Estoque Detalhado', 14, inicioDetalhado);
     autoTable(doc, {
       head: [Object.keys(dados[0] ?? {})],
       body: dados.map((linha) => Object.values(linha)),
-      startY: 28,
+      startY: inicioDetalhado + 4,
       styles: { fontSize: 8 },
     });
     doc.save(`estoque-filamentos-${new Date().toISOString().slice(0, 10)}.pdf`);
@@ -211,23 +430,23 @@ export default function RelatoriosPage() {
   if (loading) return <p className="p-6 text-slate-600">Calculando indicadores...</p>;
 
   return (
-    <main className="report-page">
-      <div className="flex flex-wrap justify-between items-center gap-3">
+    <main className="report-page space-y-4">
+      <header className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
         <div>
           <Link href="/" className="text-sm text-slate-500 hover:text-slate-900">← Voltar ao catálogo</Link>
           <h1 className="text-2xl font-bold text-slate-900">Painel e Relatórios</h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <Link href="/notas" className="px-3 py-2 rounded-lg border bg-white text-sm text-slate-700">Notas fiscais</Link>
           <button onClick={exportarExcel} className="bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">Exportar Excel</button>
           <button onClick={exportarPDF} className="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">Exportar PDF</button>
         </div>
-      </div>
+      </header>
 
       {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
 
       <section className="bg-white p-4 rounded-2xl border shadow-sm">
-        <div className="report-filters">
+        <div className="report-filters gap-3 sm:gap-4">
         <select value={materialFiltro} onChange={(event) => setMaterialFiltro(event.target.value)}
           className="border rounded-lg p-2 text-sm">
           <option value="Todos">Todos materiais</option>

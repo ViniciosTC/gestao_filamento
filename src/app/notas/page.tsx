@@ -39,6 +39,16 @@ interface RoloCompra {
   peso_inicial_g: number;
   peso_atual_g: number;
   situacao: string;
+  filamentos: {
+    cor: string;
+    nome_comercial: string;
+    materiais: { nome: string } | null;
+    marcas: { nome: string } | null;
+  } | null;
+}
+
+function formatarData(data: string) {
+  return new Date(`${data}T00:00:00`).toLocaleDateString('pt-BR');
 }
 
 export default function NotasPage() {
@@ -46,6 +56,7 @@ export default function NotasPage() {
   const [itens, setItens] = useState<ItemCompra[]>([]);
   const [rolos, setRolos] = useState<RoloCompra[]>([]);
   const [loading, setLoading] = useState(true);
+  const [excluindoId, setExcluindoId] = useState<string | null>(null);
   const [erro, setErro] = useState('');
 
   useEffect(() => {
@@ -59,7 +70,7 @@ export default function NotasPage() {
           supabase.from('itens_compra')
             .select('id, compra_id, filamento_id, quantidade, peso_inicial_g, valor_unitario, filamentos(id, cor, nome_comercial, materiais(nome), marcas(nome))'),
           supabase.from('rolos')
-            .select('id, compra_id, filamento_id, codigo_rolo, peso_inicial_g, peso_atual_g, situacao')
+            .select('id, compra_id, filamento_id, codigo_rolo, peso_inicial_g, peso_atual_g, situacao, filamentos(cor, nome_comercial, materiais(nome), marcas(nome))')
             .not('compra_id', 'is', null)
             .order('codigo_rolo'),
         ]);
@@ -79,7 +90,17 @@ export default function NotasPage() {
             } : null,
           };
         }));
-        setRolos(rolosResult.data ?? []);
+        setRolos((rolosResult.data ?? []).map((rolo) => {
+          const filamento = firstRelation(rolo.filamentos);
+          return {
+            ...rolo,
+            filamentos: filamento ? {
+              ...filamento,
+              materiais: firstRelation(filamento.materiais),
+              marcas: firstRelation(filamento.marcas),
+            } : null,
+          };
+        }));
       } catch (error: unknown) {
         if (active) setErro(getErrorMessage(error));
       } finally {
@@ -92,16 +113,39 @@ export default function NotasPage() {
     };
   }, []);
 
+  async function excluirNota(compra: Compra) {
+    const identificacao = compra.numero_nf || 'Sem número';
+    if (!window.confirm(
+      `Excluir a nota fiscal ${identificacao}? Os rolos serão mantidos no estoque e apenas desvinculados.`
+    )) return;
+
+    setExcluindoId(compra.id);
+    setErro('');
+    try {
+      const { error } = await supabase.rpc('excluir_compra_com_desvinculo', {
+        p_compra_id: compra.id,
+      });
+      if (error) throw error;
+      setCompras((atuais) => atuais.filter((atual) => atual.id !== compra.id));
+      setItens((atuais) => atuais.filter((item) => item.compra_id !== compra.id));
+      setRolos((atuais) => atuais.filter((rolo) => rolo.compra_id !== compra.id));
+    } catch (error: unknown) {
+      setErro(`Não foi possível excluir a nota: ${getErrorMessage(error)}`);
+    } finally {
+      setExcluindoId(null);
+    }
+  }
+
   if (loading) return <main className="form-page"><p>Carregando notas fiscais...</p></main>;
 
   return (
     <main className="form-page space-y-4">
-      <header className="flex items-center justify-between gap-3">
+      <header className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
         <div>
           <Link href="/relatorios" className="text-sm text-slate-500 hover:text-slate-900">← Relatórios</Link>
           <h1 className="text-xl font-bold text-slate-900">Notas fiscais</h1>
         </div>
-        <Link href="/novo" className="text-sm text-blue-700 underline">Cadastrar compra</Link>
+        <Link href="/novo" className="justify-self-start text-sm text-blue-700 underline">Cadastrar compra</Link>
       </header>
 
       {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
@@ -113,55 +157,78 @@ export default function NotasPage() {
         const pesoAtual = rolosDaCompra.reduce((total, rolo) => total + Number(rolo.peso_atual_g || 0), 0);
 
         return (
-          <details key={compra.id} className="bg-white rounded-2xl border shadow-sm overflow-hidden">
-            <summary className="cursor-pointer list-none p-4 sm:p-5">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                <span><small className="block text-slate-500">Nota fiscal</small><strong>{compra.numero_nf || 'Sem número'}</strong></span>
-                <span><small className="block text-slate-500">Data</small><strong>{new Date(`${compra.data_aquisicao}T00:00:00`).toLocaleDateString('pt-BR')}</strong></span>
-                <span><small className="block text-slate-500">Fornecedor</small><strong>{compra.fornecedor || '—'}</strong></span>
-                <span><small className="block text-slate-500">Rolos</small><strong>{rolosDaCompra.length}</strong></span>
-                <span><small className="block text-slate-500">Peso inicial / restante</small><strong>{pesoInicial.toFixed(1)}g / {pesoAtual.toFixed(1)}g</strong></span>
-                <span><small className="block text-slate-500">Valor total</small><strong>R$ {Number(compra.valor_total ?? 0).toFixed(2)}</strong></span>
-                {compra.frete !== null && <span><small className="block text-slate-500">Frete</small><strong>R$ {Number(compra.frete).toFixed(2)}</strong></span>}
-                <span className="text-slate-500">Expandir itens ▾</span>
+          <article key={compra.id} className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+            <details>
+              <summary className="cursor-pointer list-none p-4 sm:p-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 text-sm">
+                  <span><small className="block text-slate-500">Nota fiscal</small><strong>{compra.numero_nf || 'Sem número'}</strong></span>
+                  <span><small className="block text-slate-500">Data</small><strong>{formatarData(compra.data_aquisicao)}</strong></span>
+                  <span><small className="block text-slate-500">Fornecedor</small><strong>{compra.fornecedor || '—'}</strong></span>
+                  <span><small className="block text-slate-500">Rolos vinculados</small><strong>{rolosDaCompra.length}</strong></span>
+                  <span><small className="block text-slate-500">Peso inicial / atual</small><strong>{pesoInicial.toFixed(1)}g / {pesoAtual.toFixed(1)}g</strong></span>
+                  <span><small className="block text-slate-500">Valor total</small><strong>R$ {Number(compra.valor_total ?? 0).toFixed(2)}</strong></span>
+                  {compra.frete !== null && <span><small className="block text-slate-500">Frete</small><strong>R$ {Number(compra.frete).toFixed(2)}</strong></span>}
+                  <span className="self-end text-slate-500">Expandir itens e rolos ▾</span>
+                </div>
+              </summary>
+              <div className="space-y-4 border-t p-4 sm:p-5">
+                {compra.anexo_url && (
+                  <a href={compra.anexo_url} target="_blank" rel="noreferrer"
+                    className="inline-flex text-sm text-blue-700 underline">
+                    Ver / baixar anexo da NF
+                  </a>
+                )}
+                <section className="space-y-3">
+                  <h2 className="font-semibold text-slate-800">Itens comprados</h2>
+                  {itensDaCompra.map((item) => (
+                    <div key={item.id} className="rounded-xl border p-3">
+                      <div className="flex flex-wrap justify-between gap-2 text-sm">
+                        <strong>
+                          {item.filamentos?.materiais?.nome || 'Material'} · {item.filamentos?.marcas?.nome || 'Marca'} · {item.filamentos?.nome_comercial} · {item.filamentos?.cor}
+                        </strong>
+                        <span>{item.quantidade} rolo(s) · {item.peso_inicial_g}g cada</span>
+                      </div>
+                      {item.valor_unitario !== null && (
+                        <p className="mt-1 text-xs text-slate-500">Valor unitário: R$ {Number(item.valor_unitario).toFixed(2)}</p>
+                      )}
+                    </div>
+                  ))}
+                  {itensDaCompra.length === 0 &&
+                    <p className="text-sm text-slate-500">Nenhum item comprado registrado.</p>}
+                </section>
+
+                <section className="space-y-3">
+                  <h2 className="font-semibold text-slate-800">Rolos vinculados à nota</h2>
+                  {rolosDaCompra.map((rolo) => (
+                    <div key={rolo.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm">
+                      <div className="min-w-0">
+                        <strong>#{String(rolo.codigo_rolo).padStart(3, '0')}</strong>
+                        <span className="ml-2">
+                          {rolo.filamentos?.materiais?.nome || 'Material'} · {rolo.filamentos?.cor || rolo.filamentos?.nome_comercial || 'Cor não informada'}
+                          {rolo.filamentos?.marcas?.nome ? ` · ${rolo.filamentos.marcas.nome}` : ''}
+                        </span>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Peso atual: {Number(rolo.peso_atual_g).toFixed(1)}g · Inicial: {Number(rolo.peso_inicial_g).toFixed(1)}g
+                        </p>
+                      </div>
+                      <Link href={`/rolo/${rolo.id}`} className="shrink-0 text-blue-700 underline">
+                        Abrir ficha
+                      </Link>
+                    </div>
+                  ))}
+                  {rolosDaCompra.length === 0 &&
+                    <p className="text-sm text-slate-500">Nenhum rolo vinculado a esta nota.</p>}
+                </section>
               </div>
-            </summary>
-            <div className="border-t p-4 sm:p-5 space-y-3">
-              {compra.anexo_url && (
-                <a href={compra.anexo_url} target="_blank" rel="noreferrer"
-                  className="inline-flex text-sm text-blue-700 underline">
-                  Ver / baixar anexo da NF
-                </a>
-              )}
-              {itensDaCompra.length === 0 && rolosDaCompra.length === 0 && (
-                <p className="text-sm text-slate-500">Esta compra não possui itens ou rolos vinculados.</p>
-              )}
-              {itensDaCompra.map((item) => {
-                const rolosDoItem = rolosDaCompra.filter((rolo) => rolo.filamento_id === item.filamento_id);
-                return (
-                  <article key={item.id} className="rounded-xl border p-3">
-                    <div className="flex flex-wrap justify-between gap-2 text-sm">
-                      <strong>
-                        {item.filamentos?.materiais?.nome} · {item.filamentos?.marcas?.nome} · {item.filamentos?.nome_comercial} · {item.filamentos?.cor}
-                      </strong>
-                      <span>{item.quantidade} rolo(s) · {item.peso_inicial_g}g cada</span>
-                    </div>
-                    {item.valor_unitario !== null && (
-                      <p className="mt-1 text-xs text-slate-500">Valor unitário: R$ {Number(item.valor_unitario).toFixed(2)}</p>
-                    )}
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {rolosDoItem.map((rolo) => (
-                        <Link key={rolo.id} href={`/rolo/${rolo.id}`}
-                          className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-200">
-                          #{String(rolo.codigo_rolo).padStart(3, '0')} · {rolo.peso_atual_g}g · {rolo.situacao}
-                        </Link>
-                      ))}
-                    </div>
-                  </article>
-                );
-              })}
+            </details>
+            <div className="flex justify-end border-t px-4 py-3 sm:px-5">
+              <button type="button" onClick={() => void excluirNota(compra)}
+                disabled={excluindoId === compra.id}
+                className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 disabled:opacity-50">
+                {excluindoId === compra.id ? 'Excluindo...' : 'Excluir nota'}
+              </button>
             </div>
-          </details>
+          </article>
         );
       })}
 

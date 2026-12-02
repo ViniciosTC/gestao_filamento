@@ -21,6 +21,13 @@ interface ItemCompra {
   fornecedor: string;
 }
 
+interface NotaExistente {
+  id: string;
+  numero_nf: string;
+  data_aquisicao: string;
+  fornecedor: string | null;
+}
+
 const itemInicial = (): ItemCompra => ({
   materialId: '',
   marcaNome: '',
@@ -41,9 +48,11 @@ export default function NovoFilamentoPage() {
   const router = useRouter();
   const [modoCadastro, setModoCadastro] = useState<'compra' | 'avulso'>('compra');
   const [materiais, setMateriais] = useState<{ id: string; nome: string }[]>([]);
+  const [notasExistentes, setNotasExistentes] = useState<NotaExistente[]>([]);
   const [itens, setItens] = useState<ItemCompra[]>([itemInicial()]);
   const [dataCompra, setDataCompra] = useState('');
   const [numeroNota, setNumeroNota] = useState('');
+  const [numeroNotaAvulsa, setNumeroNotaAvulsa] = useState('');
   const [valorTotalCompra, setValorTotalCompra] = useState('');
   const [frete, setFrete] = useState('');
   const [fornecedorCompra, setFornecedorCompra] = useState('');
@@ -56,13 +65,20 @@ export default function NovoFilamentoPage() {
     let active = true;
     void (async () => {
       try {
-        const { data, error } = await supabase
-          .from('materiais')
-          .select('id, nome')
-          .order('nome');
+        const [materiaisResult, comprasResult] = await Promise.all([
+          supabase.from('materiais').select('id, nome').order('nome'),
+          supabase.from('compras')
+            .select('id, numero_nf, data_aquisicao, fornecedor')
+            .not('numero_nf', 'is', null)
+            .order('data_aquisicao', { ascending: false }),
+        ]);
         if (!active) return;
-        if (error) throw error;
-        const rows = data ?? [];
+        if (materiaisResult.error) throw materiaisResult.error;
+        if (comprasResult.error) throw comprasResult.error;
+        const rows = materiaisResult.data ?? [];
+        setNotasExistentes((comprasResult.data ?? []).filter(
+          (compra): compra is NotaExistente => Boolean(compra.numero_nf)
+        ));
         setMateriais(rows);
         setItens((atuais) => atuais.map((item, index) =>
           index === 0 && !item.materialId ? { ...item, materialId: rows[0]?.id ?? '' } : item
@@ -124,6 +140,9 @@ export default function NovoFilamentoPage() {
     setLoading(true);
     let compraId: string | null = null;
     const filamentosCriados: string[] = [];
+    const rolosCriados: string[] = [];
+    let itemAvulsoCriadoId: string | null = null;
+    let itemAvulsoAtualizado: { id: string; quantidadeAnterior: number } | null = null;
     try {
       const anexoUrl = temCompra ? await salvarCompraAnexo() : null;
       if (temCompra) {
@@ -138,6 +157,21 @@ export default function NovoFilamentoPage() {
         }).select('id').single();
         if (error) throw error;
         compraId = compra.id;
+      } else if (numeroNotaAvulsa.trim()) {
+        const { data: comprasEncontradas, error } = await supabase
+          .from('compras')
+          .select('id, numero_nf')
+          .eq('numero_nf', numeroNotaAvulsa.trim())
+          .limit(2);
+        if (error) throw error;
+        if (comprasEncontradas?.length !== 1) {
+          throw new Error(
+            comprasEncontradas?.length
+              ? 'Há mais de uma nota com esse número. Corrija os registros antes de vincular o rolo.'
+              : 'Não foi encontrada uma nota fiscal com esse número.'
+          );
+        }
+        compraId = comprasEncontradas[0].id;
       }
 
       for (const item of itens) {
@@ -183,9 +217,77 @@ export default function NovoFilamentoPage() {
           throw new Error('Informe valores unitários não negativos.');
         }
 
+        let itemCompraId: string | null = null;
+        if (compraId) {
+          if (temCompra) {
+            const { data: itemCompra, error: itemError } = await supabase
+              .from('itens_compra')
+              .insert({
+                compra_id: compraId,
+                filamento_id: filamentoId,
+                quantidade: item.quantidadeRolos,
+                peso_inicial_g: item.pesoInicial,
+                valor_unitario: valorUnitario,
+              })
+              .select('id')
+              .single();
+            if (itemError) throw itemError;
+            itemCompraId = itemCompra.id;
+          } else {
+            const { data: itensExistentes, error: itensError } = await supabase
+              .from('itens_compra')
+              .select('id, quantidade, peso_inicial_g, valor_unitario')
+              .eq('compra_id', compraId)
+              .eq('filamento_id', filamentoId)
+              .order('criado_em');
+            if (itensError) throw itensError;
+
+            const exatos = (itensExistentes ?? []).filter((existente) =>
+              Number(existente.peso_inicial_g) === item.pesoInicial &&
+              (existente.valor_unitario === null
+                ? valorUnitario === null
+                : Number(existente.valor_unitario) === valorUnitario)
+            );
+            const itemExistente = exatos[0] ??
+              ((itensExistentes ?? []).length === 1 ? itensExistentes?.[0] : undefined);
+
+            if (itemExistente) {
+              const { error: atualizarItemError } = await supabase
+                .from('itens_compra')
+                .update({ quantidade: itemExistente.quantidade + 1 })
+                .eq('id', itemExistente.id);
+              if (atualizarItemError) throw atualizarItemError;
+              itemAvulsoAtualizado = {
+                id: itemExistente.id,
+                quantidadeAnterior: itemExistente.quantidade,
+              };
+              itemCompraId = itemExistente.id;
+            } else {
+              const { data: itemCriado, error: criarItemError } = await supabase
+                .from('itens_compra')
+                .insert({
+                  compra_id: compraId,
+                  filamento_id: filamentoId,
+                  quantidade: 1,
+                  peso_inicial_g: item.pesoInicial,
+                  valor_unitario: valorUnitario,
+                })
+                .select('id')
+                .single();
+              if (criarItemError) throw criarItemError;
+              itemCompraId = itemCriado.id;
+              itemAvulsoCriadoId = itemCriado.id;
+            }
+          }
+        }
+
         const rolos = Array.from({ length: item.quantidadeRolos }).map(() => ({
           filamento_id: filamentoId,
           compra_id: compraId,
+          item_compra_id: itemCompraId,
+          numero_nf: compraId
+            ? temCompra ? numeroNota.trim() : numeroNotaAvulsa.trim()
+            : null,
           peso_inicial_g: item.pesoInicial,
           peso_atual_g: item.pesoInicial,
           valor_unitario: valorUnitario,
@@ -195,29 +297,47 @@ export default function NovoFilamentoPage() {
           observacoes: item.observacoes.trim() || null,
           situacao: 'Disponível',
         }));
-        const { error: rolosError } = await supabase.from('rolos').insert(rolos);
+        const { data: rolosInseridos, error: rolosError } = await supabase
+          .from('rolos').insert(rolos).select('id');
         if (rolosError) throw rolosError;
-
-        if (compraId) {
-          const { error: itemError } = await supabase.from('itens_compra').insert({
-            compra_id: compraId,
-            filamento_id: filamentoId,
-            quantidade: item.quantidadeRolos,
-            peso_inicial_g: item.pesoInicial,
-            valor_unitario: valorUnitario,
-          });
-          if (itemError) throw itemError;
-        }
+        rolosCriados.push(...(rolosInseridos ?? []).map((rolo) => rolo.id));
       }
       router.push('/');
     } catch (error: unknown) {
-      setErro(`Não foi possível concluir o cadastro: ${getErrorMessage(error)}`);
+      const cleanupErrors: string[] = [];
+      if (rolosCriados.length) {
+        const { error: cleanupError } = await supabase.from('rolos').delete().in('id', rolosCriados);
+        if (cleanupError) cleanupErrors.push(cleanupError.message);
+      }
+      if (temCompra && compraId) {
+        const { error: cleanupItensError } = await supabase
+          .from('itens_compra').delete().eq('compra_id', compraId);
+        if (cleanupItensError) cleanupErrors.push(cleanupItensError.message);
+        const { error: cleanupCompraError } = await supabase.from('compras').delete().eq('id', compraId);
+        if (cleanupCompraError) cleanupErrors.push(cleanupCompraError.message);
+      } else {
+        if (itemAvulsoCriadoId) {
+          const { error: cleanupError } = await supabase
+            .from('itens_compra').delete().eq('id', itemAvulsoCriadoId);
+          if (cleanupError) cleanupErrors.push(cleanupError.message);
+        }
+        if (itemAvulsoAtualizado) {
+          const { error: cleanupError } = await supabase
+            .from('itens_compra')
+            .update({ quantidade: itemAvulsoAtualizado.quantidadeAnterior })
+            .eq('id', itemAvulsoAtualizado.id);
+          if (cleanupError) cleanupErrors.push(cleanupError.message);
+        }
+      }
       if (filamentosCriados.length) {
-        await supabase.from('filamentos').delete().in('id', filamentosCriados);
+        const { error: cleanupError } = await supabase
+          .from('filamentos').delete().in('id', filamentosCriados);
+        if (cleanupError) cleanupErrors.push(cleanupError.message);
       }
-      if (compraId) {
-        await supabase.from('compras').delete().eq('id', compraId);
-      }
+      setErro(
+        `Não foi possível concluir o cadastro: ${getErrorMessage(error)}` +
+        (cleanupErrors.length ? ` Falha ao reverter dados: ${cleanupErrors.join('; ')}` : '')
+      );
     } finally {
       setLoading(false);
     }
@@ -244,6 +364,7 @@ export default function NovoFilamentoPage() {
             setFrete('');
             setObservacoesCompra('');
             setComprovante(null);
+            setNumeroNotaAvulsa('');
             setItens((atuais) => atuais.slice(0, 1).map((item) => ({
               ...item,
               quantidadeRolos: 1,
@@ -285,7 +406,27 @@ export default function NovoFilamentoPage() {
         </label>
           </>
         ) : (
-          <p className="text-sm text-slate-600">Cadastre uma unidade física sem vinculá-la a uma nota fiscal.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <p className="text-sm text-slate-600 sm:col-span-2">
+              Cadastre uma unidade física; o vínculo com uma nota fiscal existente é opcional.
+            </p>
+            <label className="text-xs font-medium text-slate-600">Número da Nota Fiscal
+              <input
+                list="notas-fiscais-existentes"
+                value={numeroNotaAvulsa}
+                onChange={(event) => setNumeroNotaAvulsa(event.target.value)}
+                placeholder="Informe ou selecione uma NF"
+                className="mt-1 w-full border rounded-lg p-2 text-sm"
+              />
+              <datalist id="notas-fiscais-existentes">
+                {notasExistentes.map((nota) => (
+                  <option key={nota.id} value={nota.numero_nf}>
+                    {nota.data_aquisicao}{nota.fornecedor ? ` · ${nota.fornecedor}` : ''}
+                  </option>
+                ))}
+              </datalist>
+            </label>
+          </div>
         )}
 
         <h2 className="font-semibold text-slate-800 border-b pb-2">
