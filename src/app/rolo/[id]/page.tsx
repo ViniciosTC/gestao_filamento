@@ -13,6 +13,7 @@ import Image from 'next/image';
 import {
   Emprestimo,
   firstRelation,
+  FormatoFilamento,
   Fotografia,
   getErrorMessage,
   Movimentacao,
@@ -69,6 +70,7 @@ function FichaRoloContent() {
   const [editObservacoes, setEditObservacoes] = useState('');
   const [editCor, setEditCor] = useState('');
   const [editNomeComercial, setEditNomeComercial] = useState('');
+  const [editFormato, setEditFormato] = useState<FormatoFilamento>('Carretel completo');
   const [editAcabamento, setEditAcabamento] = useState('');
   const [editDiametro, setEditDiametro] = useState('');
   const [editPesoNominal, setEditPesoNominal] = useState('');
@@ -87,7 +89,7 @@ function FichaRoloContent() {
         *,
         compras ( numero_nf, data_aquisicao, fornecedor, valor_total ),
         filamentos (
-          id, cor, nome_comercial, acabamento, diametro, peso_nominal_g, material_id, marca_id, foto_principal_url,
+          id, cor, nome_comercial, formato, acabamento, diametro, peso_nominal_g, material_id, marca_id, foto_principal_url,
           materiais ( nome ),
           marcas ( nome )
         )
@@ -97,14 +99,14 @@ function FichaRoloContent() {
 
       if (!active) return;
       if (error || !r) {
-        setErro(error?.message || 'Rolo não encontrado.');
+        setErro(error?.message || 'Filamento não encontrado.');
         router.replace('/');
         return;
       }
 
       const filamento = firstRelation(r.filamentos);
       if (!filamento) {
-        setErro('O rolo não possui um filamento associado.');
+        setErro('Este filamento não possui um produto associado.');
         return;
       }
       const material = firstRelation(filamento.materiais);
@@ -170,6 +172,7 @@ function FichaRoloContent() {
       setEditObservacoes(roloCarregado.observacoes ?? '');
       setEditCor(filamento.cor);
       setEditNomeComercial(filamento.nome_comercial);
+      setEditFormato(filamento.formato);
       setEditAcabamento(filamento.acabamento ?? '');
       setEditDiametro(String(filamento.diametro));
       setEditPesoNominal(String(filamento.peso_nominal_g));
@@ -288,7 +291,7 @@ function FichaRoloContent() {
           if (comprasEncontradas?.length !== 1) {
             throw new Error(
               comprasEncontradas?.length
-                ? 'Há mais de uma nota com esse número. Corrija os registros antes de vincular o rolo.'
+                ? 'Há mais de uma nota com esse número. Corrija os registros antes de vincular o filamento.'
                 : 'Não foi encontrada uma nota fiscal com esse número.'
             );
           }
@@ -346,6 +349,7 @@ function FichaRoloContent() {
           marca_id: editMarcaId,
           cor: editCor.trim(),
           nome_comercial: editNomeComercial.trim(),
+          formato: editFormato,
           acabamento: editAcabamento.trim() || null,
           diametro,
           peso_nominal_g: pesoNominal,
@@ -369,7 +373,7 @@ function FichaRoloContent() {
           tipo: 'Edicao',
           situacao_anterior: rolo.situacao,
           situacao_nova: rolo.situacao,
-          observacao: 'Dados cadastrais do rolo ou produto atualizados.',
+          observacao: 'Dados cadastrais do filamento ou produto atualizados.',
         });
         setModoEdicao(false);
         setReloadKey((key) => key + 1);
@@ -396,7 +400,7 @@ function FichaRoloContent() {
 
     async function inativarRolo() {
       if (!rolo) return;
-      if (!confirm(`Inativar o Rolo #${rolo.codigo_rolo}? Ele deixará de aparecer no catálogo ativo.`)) return;
+      if (!confirm(`Inativar o filamento #${rolo.codigo_rolo}? Ele deixará de aparecer no catálogo ativo.`)) return;
       try {
         const { error: roloError } = await supabase
           .from('rolos')
@@ -408,11 +412,11 @@ function FichaRoloContent() {
           tipo: 'Inativacao',
           situacao_anterior: rolo.situacao,
           situacao_nova: 'Descartado',
-          observacao: 'Rolo inativado na ficha.',
+          observacao: 'Filamento inativado na ficha.',
         });
         router.push('/');
       } catch (error: unknown) {
-        setErro(`Não foi possível inativar o rolo: ${getErrorMessage(error)}`);
+        setErro(`Não foi possível inativar o filamento: ${getErrorMessage(error)}`);
       }
     }
 
@@ -426,7 +430,7 @@ function FichaRoloContent() {
           ),
       ]);
       if ((rolosVinculados ?? 0) > 0 || (movimentacoesVinculadas ?? 0) > 0) {
-        alert('O produto não pode ser excluído porque possui rolos ou movimentações vinculadas. Use a inativação do rolo.');
+        alert('O produto não pode ser excluído porque possui filamentos ou movimentações vinculadas. Use a inativação do filamento.');
         return;
       }
       if (!confirm('Excluir este produto definitivamente?')) return;
@@ -525,14 +529,11 @@ function FichaRoloContent() {
   async function handleMudarSituacao(novaSituacao: SituacaoRolo) {
     if (!rolo) return;
     if (novaSituacao === rolo.situacao) return;
-    if (novaSituacao === 'Vazio' && rolo.peso_atual_g > 0) {
-      if (!confirm('O peso atual ainda é maior que 0g. Deseja marcar como Vazio mesmo assim?')) return;
-    }
-
     setErro('');
     try {
+      const novoPeso = novaSituacao === 'Vazio' ? 0 : rolo.peso_atual_g;
       const { error: roloError } = await supabase.from('rolos')
-        .update({ situacao: novaSituacao })
+        .update({ situacao: novaSituacao, peso_atual_g: novoPeso })
         .eq('id', rolo.id);
       if (roloError) throw roloError;
 
@@ -541,6 +542,8 @@ function FichaRoloContent() {
         tipo: 'Situacao',
         situacao_anterior: rolo.situacao,
         situacao_nova: novaSituacao,
+        peso_anterior_g: rolo.peso_atual_g,
+        peso_novo_g: novoPeso,
         observacao: 'Alteração manual na ficha',
       });
       if (historyError) throw historyError;
@@ -556,7 +559,7 @@ function FichaRoloContent() {
   if (!rolo) {
     return (
       <main className="p-6 space-y-3">
-        <p role="alert" className="text-sm text-red-700">{erro || 'Rolo não encontrado.'}</p>
+        <p role="alert" className="text-sm text-red-700">{erro || 'Filamento não encontrado.'}</p>
         <button onClick={() => router.push('/')} className="text-sm underline">Voltar ao estoque</button>
       </main>
     );
@@ -585,12 +588,13 @@ function FichaRoloContent() {
         <div className="flex flex-wrap justify-between items-start gap-4">
           <div>
             <span className="text-xs font-mono bg-slate-100 px-2 py-1 rounded text-slate-700">
-              Rolo #{rolo.codigo_rolo}
+              Filamento #{rolo.codigo_rolo}
             </span>
             <h1 className="mt-1 break-words text-2xl font-bold text-slate-900">{rolo.filamentos.cor}</h1>
             <p className="break-words text-slate-600">
               {rolo.filamentos.materiais.nome} • {rolo.filamentos.marcas.nome} ({rolo.filamentos.nome_comercial})
             </p>
+            <p className="text-sm text-slate-500">Formato: {rolo.filamentos.formato}</p>
           </div>
 
           <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
@@ -617,12 +621,12 @@ function FichaRoloContent() {
               onClick={handleAtualizarPeso}
               className="min-h-[44px] w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white sm:w-auto"
             >
-              Pesar Rolo
+              Pesar filamento
             </button>
           </div>
         </div>
 
-        {/* Indicadores do Rolo */}
+        {/* Indicadores do filamento */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t">
           <div className="min-w-0 p-3 bg-slate-50 rounded-xl">
             <span className="text-xs text-slate-500 block">Peso Atual</span>
@@ -667,7 +671,7 @@ function FichaRoloContent() {
             </div>
           ) : (
             <button onClick={handleEmprestar} className="min-h-[44px] w-full rounded-lg border px-3 py-1.5 text-xs hover:bg-slate-50 sm:w-auto">
-              Emprestar Rolo
+              Emprestar filamento
             </button>
           )}
         </div>
@@ -675,7 +679,7 @@ function FichaRoloContent() {
 
       {modoEdicao && (
         <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-4">
-          <h2>Editar dados do rolo e produto</h2>
+          <h2>Editar dados do filamento e produto</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="text-xs font-medium text-slate-600">Número da Nota Fiscal
               <input
@@ -714,6 +718,14 @@ function FichaRoloContent() {
               <input value={editNomeComercial} onChange={(event) => setEditNomeComercial(event.target.value)}
                 className="mt-1 w-full border rounded-lg p-2 text-sm" />
             </label>
+            <label className="text-xs font-medium text-slate-600">Formato
+              <select value={editFormato} onChange={(event) =>
+                setEditFormato(event.target.value as FormatoFilamento)}
+                className="mt-1 w-full border rounded-lg p-2 text-sm">
+                <option value="Carretel completo">Carretel completo</option>
+                <option value="Refil">Refil</option>
+              </select>
+            </label>
             <label className="text-xs font-medium text-slate-600">Acabamento
               <input value={editAcabamento} onChange={(event) => setEditAcabamento(event.target.value)}
                 className="mt-1 w-full border rounded-lg p-2 text-sm" />
@@ -747,7 +759,7 @@ function FichaRoloContent() {
             <textarea rows={2} value={editDescricao} onChange={(event) => setEditDescricao(event.target.value)}
               className="mt-1 w-full border rounded-lg p-2 text-sm" />
           </label>
-          <label className="block text-xs font-medium text-slate-600">Observações do rolo
+          <label className="block text-xs font-medium text-slate-600">Observações do filamento
             <textarea rows={2} value={editObservacoes} onChange={(event) => setEditObservacoes(event.target.value)}
               className="mt-1 w-full border rounded-lg p-2 text-sm" />
           </label>
@@ -755,7 +767,7 @@ function FichaRoloContent() {
             <button type="button" onClick={() => void salvarEdicao()}
               className="min-h-[44px] w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white sm:w-auto">Salvar alterações</button>
             <button type="button" onClick={() => void inativarRolo()}
-              className="min-h-[44px] w-full rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 sm:w-auto">Inativar rolo</button>
+              className="min-h-[44px] w-full rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 sm:w-auto">Inativar filamento</button>
             <button type="button" onClick={() => void tentarExcluirProduto()}
               className="min-h-[44px] w-full rounded-lg border px-4 py-2 text-sm font-medium sm:w-auto">Excluir produto</button>
           </div>
@@ -796,14 +808,14 @@ function FichaRoloContent() {
 
       {/* Galeria e Upload de Fotos do Rolo */}
       <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-4">
-        <h2 className="font-bold text-slate-900">Fotografias do Rolo</h2>
+        <h2 className="font-bold text-slate-900">Fotografias do filamento</h2>
         <UploadFotoForm
           roloId={rolo.id}
           onSucesso={() => setReloadKey((key) => key + 1)}
         />
 
         <div className="space-y-4">
-          <h3 className="text-sm font-semibold text-slate-800">Foto principal do rolo</h3>
+          <h3 className="text-sm font-semibold text-slate-800">Foto principal do filamento</h3>
           {fotoPrincipalRolo ? (
             <article className="max-w-xl border rounded-xl overflow-hidden">
               <a href={fotoPrincipalRolo.url} target="_blank" rel="noreferrer" className="block">
@@ -824,7 +836,7 @@ function FichaRoloContent() {
             </article>
           ) : (
             <div className="border border-dashed rounded-xl h-52 flex items-center justify-center text-sm text-slate-400">
-              Foto principal do rolo ainda não enviada
+              Foto principal do filamento ainda não enviada
             </div>
           )}
 
@@ -882,7 +894,7 @@ function FichaRoloContent() {
         aberto={modalPesagem}
         pesoAtual={rolo.peso_atual_g}
         situacaoAtual={rolo.situacao}
-        titulo={`Pesar Rolo #${rolo.codigo_rolo}`}
+        titulo={`Pesar filamento #${rolo.codigo_rolo}`}
         onFechar={() => setModalPesagem(false)}
         onConfirmar={(dados) => void confirmarPesagemModal(dados)}
       />

@@ -47,11 +47,29 @@ export function ModalPesagem({
         <label>
           Novo peso (g)
           <input type="number" min="0" step="0.01" value={peso}
-            onChange={(event) => setPeso(event.target.value)} autoFocus />
+            onChange={(event) => {
+              const novoPeso = event.target.value;
+              setPeso(novoPeso);
+              if (novoPeso.trim() && Number(novoPeso) === 0) {
+                setSituacao('Vazio');
+              } else if (novoPeso.trim() && Number(novoPeso) > 0 && situacao === 'Vazio') {
+                setSituacao('Disponível');
+              }
+            }} autoFocus />
         </label>
         <label>
           Nova situação
-          <select value={situacao} onChange={(event) => setSituacao(event.target.value as SituacaoRolo)}>
+          <select value={situacao} onChange={(event) => {
+            const novaSituacao = event.target.value as SituacaoRolo;
+            if (novaSituacao === 'Vazio') {
+              setPeso('0');
+              setSituacao('Vazio');
+            } else if (peso.trim() && Number(peso) === 0) {
+              setSituacao('Vazio');
+            } else {
+              setSituacao(novaSituacao);
+            }
+          }}>
             <option value="">Manter situação atual</option>
             <option value="Disponível">Disponível</option>
             <option value="Em uso">Em uso</option>
@@ -69,11 +87,14 @@ export function ModalPesagem({
         <div className="modal-pesagem__acoes">
           <button type="button" onClick={onFechar}>Cancelar</button>
           <button type="button" onClick={() => {
-            const novoPeso = Number(peso);
-            if (!peso.trim() || !Number.isFinite(novoPeso) || novoPeso < 0) return;
+            const pesoInformado = Number(peso);
+            if (!peso.trim() || !Number.isFinite(pesoInformado) || pesoInformado < 0) return;
+            const novaSituacao = pesoInformado === 0 || situacao === 'Vazio'
+              ? 'Vazio'
+              : situacao || undefined;
             onConfirmar({
-              novoPesoG: novoPeso,
-              novaSituacao: situacao || undefined,
+              novoPesoG: novaSituacao === 'Vazio' ? 0 : pesoInformado,
+              novaSituacao,
               observacao: observacao.trim(),
             });
           }}>Confirmar pesagem</button>

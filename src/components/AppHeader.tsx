@@ -100,7 +100,7 @@ export function AppHeader() {
           <div className="app-header__actions">
             <Link href="/novo" className="app-button app-button--primary app-header__add">
               <Plus size={17} />
-              <span>Novo rolo</span>
+              <span>Novo filamento</span>
             </Link>
             <button type="button" onClick={handleSair} disabled={saindo} className="app-logout">
               <LogOut size={17} />

@@ -116,7 +116,7 @@ export default function NotasPage() {
   async function excluirNota(compra: Compra) {
     const identificacao = compra.numero_nf || 'Sem número';
     if (!window.confirm(
-      `Excluir a nota fiscal ${identificacao}? Os rolos serão mantidos no estoque e apenas desvinculados.`
+      `Excluir a nota fiscal ${identificacao}? Os filamentos serão mantidos no estoque e apenas desvinculados.`
     )) return;
 
     setExcluindoId(compra.id);
@@ -164,11 +164,11 @@ export default function NotasPage() {
                   <span><small className="block text-slate-500">Nota fiscal</small><strong>{compra.numero_nf || 'Sem número'}</strong></span>
                   <span><small className="block text-slate-500">Data</small><strong>{formatarData(compra.data_aquisicao)}</strong></span>
                   <span><small className="block text-slate-500">Fornecedor</small><strong>{compra.fornecedor || '—'}</strong></span>
-                  <span><small className="block text-slate-500">Rolos vinculados</small><strong>{rolosDaCompra.length}</strong></span>
+                  <span><small className="block text-slate-500">Filamentos vinculados</small><strong>{rolosDaCompra.length}</strong></span>
                   <span><small className="block text-slate-500">Peso inicial / atual</small><strong>{pesoInicial.toFixed(1)}g / {pesoAtual.toFixed(1)}g</strong></span>
                   <span><small className="block text-slate-500">Valor total</small><strong>R$ {Number(compra.valor_total ?? 0).toFixed(2)}</strong></span>
                   {compra.frete !== null && <span><small className="block text-slate-500">Frete</small><strong>R$ {Number(compra.frete).toFixed(2)}</strong></span>}
-                  <span className="self-end text-slate-500">Expandir itens e rolos ▾</span>
+                  <span className="self-end text-slate-500">Expandir itens e filamentos ▾</span>
                 </div>
               </summary>
               <div className="space-y-4 border-t p-4 sm:p-5">
@@ -186,7 +186,7 @@ export default function NotasPage() {
                         <strong>
                           {item.filamentos?.materiais?.nome || 'Material'} · {item.filamentos?.marcas?.nome || 'Marca'} · {item.filamentos?.nome_comercial} · {item.filamentos?.cor}
                         </strong>
-                        <span>{item.quantidade} rolo(s) · {item.peso_inicial_g}g cada</span>
+                        <span>{item.quantidade} filamento(s) · {item.peso_inicial_g}g cada</span>
                       </div>
                       {item.valor_unitario !== null && (
                         <p className="mt-1 text-xs text-slate-500">Valor unitário: R$ {Number(item.valor_unitario).toFixed(2)}</p>
@@ -198,7 +198,7 @@ export default function NotasPage() {
                 </section>
 
                 <section className="space-y-3">
-                  <h2 className="font-semibold text-slate-800">Rolos vinculados à nota</h2>
+                  <h2 className="font-semibold text-slate-800">Filamentos vinculados à nota</h2>
                   {rolosDaCompra.map((rolo) => (
                     <div key={rolo.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm">
                       <div className="min-w-0">
@@ -217,7 +217,7 @@ export default function NotasPage() {
                     </div>
                   ))}
                   {rolosDaCompra.length === 0 &&
-                    <p className="text-sm text-slate-500">Nenhum rolo vinculado a esta nota.</p>}
+                    <p className="text-sm text-slate-500">Nenhum filamento vinculado a esta nota.</p>}
                 </section>
               </div>
             </details>

@@ -65,7 +65,7 @@ export function UploadFotoForm({ roloId, onSucesso }: {
         }}
         className="w-full border rounded-lg p-2 text-sm bg-white"
       >
-        <option value="Principal - Rolo/Cor">Foto Principal – Rolo / Cor</option>
+        <option value="Principal - Rolo/Cor">Foto Principal – Filamento / Cor</option>
         <option value="Complementar">Foto Complementar</option>
       </select>
 

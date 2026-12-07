@@ -5,6 +5,8 @@ export type SituacaoRolo =
   | 'Vazio'
   | 'Descartado';
 
+export type FormatoFilamento = 'Carretel completo' | 'Refil';
+
 export interface CatalogoRolo {
   id: string;
   codigo_rolo: number;
@@ -17,6 +19,7 @@ export interface CatalogoRolo {
     marca_id?: string;
     cor: string;
     nome_comercial: string;
+    formato: FormatoFilamento;
     foto_principal_url: string | null;
     materiais: { nome: string };
     marcas: { nome: string };
@@ -78,6 +81,7 @@ export interface RoloDetalhe extends CatalogoRolo {
   } | null;
   filamentos: CatalogoRolo['filamentos'] & {
     id: string;
+    formato: FormatoFilamento;
     acabamento: string | null;
     diametro: number;
     peso_nominal_g: number;

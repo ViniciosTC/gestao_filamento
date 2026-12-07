@@ -52,6 +52,7 @@ O manifesto e o ícone permitem instalação como aplicativo em navegadores comp
 
 ## Observações sobre o banco
 
+- Para bancos existentes, aplique `supabase/migrations/005_formato_filamento.sql` para armazenar o formato do filamento.
 - A migração de dados da planilha foi executada separadamente e não deve ser repetida ao iniciar ou implantar este app.
 - As políticas RLS compartilhadas permitem acesso a todos os dados para qualquer usuário autenticado. Se cada conta precisar ver somente seus próprios dados, o esquema e as políticas precisam ser adaptados antes de abrir o acesso a múltiplos usuários.
 - Operações que gravam estado e histórico em tabelas diferentes ainda dependem de várias chamadas ao Supabase. Para consistência transacional, implemente funções RPC no banco antes de considerar o uso multiusuário ou concorrente como concluído.

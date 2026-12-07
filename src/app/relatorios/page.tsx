@@ -96,6 +96,7 @@ export default function RelatoriosPage() {
   const [materialFiltro, setMaterialFiltro] = useState('Todos');
   const [marcaFiltro, setMarcaFiltro] = useState('Todos');
   const [situacaoFiltro, setSituacaoFiltro] = useState<'Todos' | SituacaoRolo>('Todos');
+  const [ordemResumoMarcaCor, setOrdemResumoMarcaCor] = useState<'marca' | 'cor' | 'quantidade' | 'peso'>('marca');
   const [limiteAlerta, setLimiteAlerta] = useState(200);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
@@ -209,8 +210,31 @@ export default function RelatoriosPage() {
       }
       mapa.set(chave, atual);
     });
-    return [...mapa.entries()].map(([nome, valores]) => ({ nome, ...valores }));
+    return [...mapa.entries()].map(([nome, valores]) => {
+      const separador = nome.indexOf(' / ');
+      return {
+        nome,
+        marca: campo === 'marcaCor' && separador >= 0 ? nome.slice(0, separador) : '',
+        cor: campo === 'marcaCor' && separador >= 0 ? nome.slice(separador + 3) : '',
+        ...valores,
+      };
+    });
   }
+
+  const resumoMarcaCor = resumoPor('marcaCor').sort((a, b) => {
+    if (ordemResumoMarcaCor === 'quantidade') {
+      return b.quantidade - a.quantidade ||
+        a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
+    }
+    if (ordemResumoMarcaCor === 'peso') {
+      return b.peso - a.peso ||
+        a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
+    }
+    const textoA = ordemResumoMarcaCor === 'cor' ? a.cor : a.marca;
+    const textoB = ordemResumoMarcaCor === 'cor' ? b.cor : b.marca;
+    return textoA.localeCompare(textoB, 'pt-BR', { sensitivity: 'base' }) ||
+      a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
+  });
 
   function montarLinhasExportacao() {
     return rolos.map((rolo) => {
@@ -470,7 +494,7 @@ export default function RelatoriosPage() {
         {([
           ['estoque', 'Estoque'],
           ['materiais', 'Materiais e marcas'],
-          ['emprestados', 'Rolos emprestados'],
+          ['emprestados', 'Filamentos emprestados'],
           ['inativos', 'Vazios e descartados'],
           ['compras', 'Histórico de compras'],
         ] as [AbaRelatorio, string][]).map(([valor, rotulo]) => (
@@ -483,7 +507,7 @@ export default function RelatoriosPage() {
 
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-2xl border shadow-sm">
-          <span className="text-xs text-slate-500">Rolos ativos / total</span>
+          <span className="text-xs text-slate-500">Filamentos ativos / total</span>
           <strong className="text-2xl block">{ativos.length} / {rolosFiltrados.length}</strong>
         </div>
         <div className="bg-white p-4 rounded-2xl border shadow-sm">
@@ -513,7 +537,7 @@ export default function RelatoriosPage() {
               <span className="font-bold text-red-600">{rolo.peso_atual_g}g</span>
             </div>
           ))}
-          {estoqueBaixo.length === 0 && <p className="text-sm text-slate-500">Nenhum rolo abaixo do limite.</p>}
+          {estoqueBaixo.length === 0 && <p className="text-sm text-slate-500">Nenhum filamento abaixo do limite.</p>}
         </section>
       )}
 
@@ -523,15 +547,30 @@ export default function RelatoriosPage() {
             <h2 className="font-bold mb-3">Resumo por material</h2>
             {resumoPor('material').map((item) => (
               <div key={item.nome} className="border-b py-2 text-sm">
-                <strong>{item.nome}</strong>: {item.quantidade} rolos • {item.peso}g • R$ {item.residual.toFixed(2)}
+                <strong>{item.nome}</strong>: {item.quantidade} filamentos • {item.peso}g • R$ {item.residual.toFixed(2)}
               </div>
             ))}
           </div>
           <div className="bg-white p-5 rounded-2xl border shadow-sm">
-            <h2 className="font-bold mb-3">Resumo por marca / cor</h2>
-            {resumoPor('marcaCor').map((item) => (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-bold">Resumo por marca / cor</h2>
+              <label className="text-xs text-slate-600">
+                Ordenar por
+                <select value={ordemResumoMarcaCor}
+                  onChange={(event) => setOrdemResumoMarcaCor(
+                    event.target.value as typeof ordemResumoMarcaCor
+                  )}
+                  className="ml-2 rounded-lg border bg-white p-2 text-sm">
+                  <option value="marca">Marca A–Z</option>
+                  <option value="cor">Cor A–Z</option>
+                  <option value="quantidade">Quantidade</option>
+                  <option value="peso">Peso</option>
+                </select>
+              </label>
+            </div>
+            {resumoMarcaCor.map((item) => (
               <div key={item.nome} className="border-b py-2 text-sm">
-                <strong>{item.nome}</strong>: {item.quantidade} rolos • {item.peso}g • R$ {item.residual.toFixed(2)}
+                <strong>{item.nome}</strong>: {item.quantidade} filamentos • {item.peso}g • R$ {item.residual.toFixed(2)}
               </div>
             ))}
           </div>
@@ -540,13 +579,13 @@ export default function RelatoriosPage() {
 
       {aba === 'emprestados' && (
         <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-2">
-          <h2 className="font-bold">Rolos emprestados</h2>
+          <h2 className="font-bold">Filamentos emprestados</h2>
           {emprestimos.filter((item) => {
             const rolo = rolos.find((r) => r.id === item.rolo_id);
             return !rolosFiltrados.length || rolosFiltrados.some((r) => r.id === item.rolo_id);
           }).map((item) => (
             <div key={item.id} className="flex flex-col justify-between gap-2 border-b py-2 text-sm sm:flex-row sm:items-center">
-              <span className="min-w-0 break-words">Rolo #{item.rolos?.codigo_rolo ?? '—'} — <strong>{item.responsavel}</strong> desde {item.data_saida}</span>
+              <span className="min-w-0 break-words">Filamento #{item.rolos?.codigo_rolo ?? '—'} — <strong>{item.responsavel}</strong> desde {item.data_saida}</span>
               <Link href={`/rolo/${item.rolo_id}`} className="text-blue-700 underline sm:shrink-0">Abrir ficha</Link>
             </div>
           ))}
@@ -556,7 +595,7 @@ export default function RelatoriosPage() {
 
       {aba === 'inativos' && (
         <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-2">
-          <h2 className="font-bold">Rolos vazios e descartados</h2>
+          <h2 className="font-bold">Filamentos vazios e descartados</h2>
           {[...vazios, ...descartados].map((rolo) => (
             <div key={rolo.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm">
               <Link href={`/rolo/${rolo.id}`} className="min-w-0 break-words"><strong>#{rolo.codigo_rolo}</strong> — {rolo.filamentos?.cor}</Link>
@@ -564,7 +603,7 @@ export default function RelatoriosPage() {
             </div>
           ))}
           {[...vazios, ...descartados].length === 0 &&
-            <p className="text-sm text-slate-500">Nenhum rolo vazio ou descartado.</p>}
+            <p className="text-sm text-slate-500">Nenhum filamento vazio ou descartado.</p>}
         </section>
       )}
 

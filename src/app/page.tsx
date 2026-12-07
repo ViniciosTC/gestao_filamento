@@ -15,6 +15,36 @@ import { CatalogoRolo, firstRelation, getErrorMessage } from '@/lib/domain';
 import { ModalPesagem } from '@/components/ModalPesagem';
 import type { SituacaoRolo } from '@/lib/domain';
 
+type FiltroSituacao = 'Todos' | 'Atenção' | SituacaoRolo;
+type CampoOrdenacao =
+  | ''
+  | 'marca'
+  | 'cor'
+  | 'material'
+  | 'peso-desc'
+  | 'peso-asc'
+  | 'codigo';
+
+const opcoesOrdenacao: { valor: CampoOrdenacao; rotulo: string }[] = [
+  { valor: '', rotulo: 'Sem ordenação' },
+  { valor: 'marca', rotulo: 'Marca' },
+  { valor: 'cor', rotulo: 'Cor' },
+  { valor: 'material', rotulo: 'Material' },
+  { valor: 'peso-desc', rotulo: 'Peso (maior → menor)' },
+  { valor: 'peso-asc', rotulo: 'Peso (menor → maior)' },
+  { valor: 'codigo', rotulo: 'Código' },
+];
+
+function isFiltroSituacao(value: string): value is FiltroSituacao {
+  return value === 'Todos' || value === 'Atenção' ||
+    value === 'Disponível' || value === 'Em uso' ||
+    value === 'Emprestado' || value === 'Vazio' || value === 'Descartado';
+}
+
+function isCampoOrdenacao(value: string): value is CampoOrdenacao {
+  return opcoesOrdenacao.some((opcao) => opcao.valor === value);
+}
+
 export default function HomePage() {
   const router = useRouter();
   const [rolos, setRolos] = useState<CatalogoRolo[]>([]);
@@ -22,10 +52,13 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
-  const [situacaoFiltro, setSituacaoFiltro] = useState<'Todos' | SituacaoRolo>('Todos');
+  const [situacaoFiltro, setSituacaoFiltro] = useState<FiltroSituacao>('Todos');
   const [materialFiltro, setMaterialFiltro] = useState('Todos');
   const [marcaFiltro, setMarcaFiltro] = useState('Todos');
   const [pesoFiltro, setPesoFiltro] = useState('Todos');
+  const [ordenacao, setOrdenacao] = useState<[CampoOrdenacao, CampoOrdenacao, CampoOrdenacao]>([
+    'marca', 'cor', 'peso-desc',
+  ]);
   const [roloPesagem, setRoloPesagem] = useState<CatalogoRolo | null>(null);
 
   useEffect(() => {
@@ -45,7 +78,7 @@ export default function HomePage() {
           .select(`
             id, codigo_rolo, peso_inicial_g, peso_atual_g, situacao,
             filamentos (
-              cor, nome_comercial, foto_principal_url, material_id, marca_id,
+              cor, nome_comercial, formato, foto_principal_url, material_id, marca_id,
               materiais ( nome ),
               marcas ( nome )
             ),
@@ -147,7 +180,10 @@ export default function HomePage() {
       r.filamentos.marcas.nome.toLowerCase().includes(termo) ||
       r.filamentos.nome_comercial.toLowerCase().includes(termo)
     );
-    const matchSituacao = situacaoFiltro === 'Todos' || r.situacao === situacaoFiltro;
+    const matchSituacao = situacaoFiltro === 'Todos'
+      || (situacaoFiltro === 'Atenção'
+        ? Number(r.peso_atual_g) <= 200 && r.situacao !== 'Vazio'
+        : r.situacao === situacaoFiltro);
     const matchMaterial = materialFiltro === 'Todos' || r.filamentos.materiais.nome === materialFiltro;
     const matchMarca = marcaFiltro === 'Todos' || r.filamentos.marcas.nome === marcaFiltro;
     const peso = Number(r.peso_atual_g);
@@ -156,10 +192,37 @@ export default function HomePage() {
       || (pesoFiltro === 'Médio' && peso >= 201 && peso <= 700)
       || (pesoFiltro === 'Baixo' && peso <= 200);
     return matchTexto && matchSituacao && matchMaterial && matchMarca && matchPeso;
+  }).sort((a, b) => {
+    for (const campo of ordenacao) {
+      let comparacao = 0;
+      if (campo === 'marca') {
+        comparacao = a.filamentos.marcas.nome.localeCompare(b.filamentos.marcas.nome, 'pt-BR', { sensitivity: 'base' });
+      } else if (campo === 'cor') {
+        comparacao = a.filamentos.cor.localeCompare(b.filamentos.cor, 'pt-BR', { sensitivity: 'base' });
+      } else if (campo === 'material') {
+        comparacao = a.filamentos.materiais.nome.localeCompare(b.filamentos.materiais.nome, 'pt-BR', { sensitivity: 'base' });
+      } else if (campo === 'peso-desc') {
+        comparacao = Number(b.peso_atual_g) - Number(a.peso_atual_g);
+      } else if (campo === 'peso-asc') {
+        comparacao = Number(a.peso_atual_g) - Number(b.peso_atual_g);
+      } else if (campo === 'codigo') {
+        comparacao = Number(a.codigo_rolo) - Number(b.codigo_rolo);
+      }
+      if (comparacao !== 0) return comparacao;
+    }
+    return Number(a.codigo_rolo) - Number(b.codigo_rolo);
   });
   const disponiveis = rolos.filter((rolo) => rolo.situacao === 'Disponível').length;
   const pesoTotal = rolos.reduce((total, rolo) => total + Number(rolo.peso_atual_g || 0), 0);
   const alertas = rolos.filter((rolo) => rolo.peso_atual_g <= 200 && rolo.situacao !== 'Vazio').length;
+
+  function aplicarFiltroRapido(filtro: 'Todos' | 'Disponível' | 'Atenção') {
+    setFiltroTexto('');
+    setMaterialFiltro('Todos');
+    setMarcaFiltro('Todos');
+    setPesoFiltro('Todos');
+    setSituacaoFiltro(filtro);
+  }
 
   if (loading) return <p className="app-page text-slate-600">Carregando estoque...</p>;
 
@@ -181,7 +244,7 @@ export default function HomePage() {
             Seu estoque, <span className="dashboard-hero__accent">sob controle.</span>
           </h1>
           <p className="dashboard-hero__description">
-            Acompanhe seus rolos, pesagens e disponibilidade em um só lugar.
+            Acompanhe seus filamentos, pesagens e disponibilidade em um só lugar.
           </p>
         </div>
       </section>
@@ -189,18 +252,23 @@ export default function HomePage() {
       {erro && <p role="alert" className="app-toast">{erro}</p>}
 
       <section className="stats-grid" aria-label="Resumo do estoque">
-        <article className="stat-card">
+        <button type="button" className="stat-card stat-card--interactive"
+          onClick={() => aplicarFiltroRapido('Todos')}
+          aria-pressed={situacaoFiltro === 'Todos' && filtroTexto === '' &&
+            materialFiltro === 'Todos' && marcaFiltro === 'Todos' && pesoFiltro === 'Todos'}>
           <span className="stat-card__icon"><Boxes size={20} /></span>
-          <span><span className="stat-card__label">Rolos cadastrados</span><strong className="stat-card__value">{rolos.length}</strong></span>
-        </article>
-        <article className="stat-card">
+          <span><span className="stat-card__label">Filamentos cadastrados</span><strong className="stat-card__value">{rolos.length}</strong></span>
+        </button>
+        <button type="button" className="stat-card stat-card--interactive"
+          onClick={() => aplicarFiltroRapido('Disponível')} aria-pressed={situacaoFiltro === 'Disponível'}>
           <span className="stat-card__icon"><PackageCheck size={20} /></span>
           <span><span className="stat-card__label">Disponíveis</span><strong className="stat-card__value">{disponiveis}</strong></span>
-        </article>
-        <article className="stat-card stat-card--orange">
+        </button>
+        <button type="button" className="stat-card stat-card--orange stat-card--interactive"
+          onClick={() => aplicarFiltroRapido('Atenção')} aria-pressed={situacaoFiltro === 'Atenção'}>
           <span className="stat-card__icon"><CircleAlert size={20} /></span>
           <span><span className="stat-card__label">Atenção (&le; 200 g)</span><strong className="stat-card__value">{alertas}</strong></span>
-        </article>
+        </button>
         <article className="stat-card">
           <span className="stat-card__icon"><Scale size={20} /></span>
           <span><span className="stat-card__label">Peso em estoque</span><strong className="stat-card__value">{(pesoTotal / 1000).toFixed(1)} kg</strong></span>
@@ -211,7 +279,7 @@ export default function HomePage() {
         <div className="stock-section-heading">
           <div>
             <h2 id="stock-heading">Meus filamentos</h2>
-            <p>{rolos.length} rolos no inventário</p>
+            <p>{rolos.length} filamentos no inventário</p>
           </div>
         </div>
         <div className="stock-toolbar">
@@ -227,9 +295,12 @@ export default function HomePage() {
           </label>
           <div className="stock-toolbar__filters">
             <select aria-label="Filtrar situação" value={situacaoFiltro}
-              onChange={(event) => setSituacaoFiltro(event.target.value as 'Todos' | SituacaoRolo)}
+              onChange={(event) => {
+                if (isFiltroSituacao(event.target.value)) setSituacaoFiltro(event.target.value);
+              }}
               className="border rounded-lg px-3 py-2 text-sm bg-white">
               <option value="Todos">Todas as situações</option>
+              <option value="Atenção">Atenção (≤ 200 g)</option>
               <option value="Disponível">Disponível</option>
               <option value="Em uso">Em uso</option>
               <option value="Emprestado">Emprestado</option>
@@ -259,10 +330,30 @@ export default function HomePage() {
               <option value="Baixo">Estoque baixo (&le; 200g)</option>
             </select>
           </div>
+        <div className="stock-toolbar__sorting" aria-label="Ordenação dos filamentos">
+          {ordenacao.map((campo, index) => (
+            <label key={index}>
+              {index + 1}º nível
+              <select value={campo} onChange={(event) => {
+                if (!isCampoOrdenacao(event.target.value)) return;
+                const novoCampo = event.target.value;
+                setOrdenacao(([primeiro, segundo, terceiro]) =>
+                  index === 0 ? [novoCampo, segundo, terceiro]
+                    : index === 1 ? [primeiro, novoCampo, terceiro]
+                      : [primeiro, segundo, novoCampo]
+                );
+              }} className="border rounded-lg px-3 py-2 text-sm bg-white">
+                {opcoesOrdenacao.map((opcao) =>
+                  <option key={opcao.valor || 'none'} value={opcao.valor}>{opcao.rotulo}</option>
+                )}
+              </select>
+            </label>
+          ))}
+        </div>
         </div>
       </section>
 
-      <section className="stock-grid" aria-label="Rolos cadastrados">
+      <section className="stock-grid" aria-label="Filamentos cadastrados">
         {rolosFiltrados.map((rolo) => (
           <FilamentoCard
             key={rolo.id}
@@ -280,7 +371,7 @@ export default function HomePage() {
         ))}
         {rolosFiltrados.length === 0 && !erro && (
           <p className="empty-state">
-            {rolos.length === 0 ? 'Nenhum rolo cadastrado ainda.' : 'Nenhum resultado para essa busca.'}
+            {rolos.length === 0 ? 'Nenhum filamento cadastrado ainda.' : 'Nenhum resultado para essa busca.'}
           </p>
         )}
       </section>
@@ -289,7 +380,7 @@ export default function HomePage() {
           aberto
           pesoAtual={roloPesagem.peso_atual_g}
           situacaoAtual={roloPesagem.situacao}
-          titulo={`Pesar Rolo #${roloPesagem.codigo_rolo} — ${roloPesagem.filamentos.cor}`}
+          titulo={`Pesar filamento #${roloPesagem.codigo_rolo} — ${roloPesagem.filamentos.cor}`}
           onFechar={() => setRoloPesagem(null)}
           onConfirmar={(dados) => void confirmarPesagemRapidada(dados)}
         />

@@ -3,18 +3,22 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import { getErrorMessage } from '@/lib/domain';
+import { getErrorMessage, SituacaoRolo } from '@/lib/domain';
+import type { FormatoFilamento } from '@/lib/domain';
 
 interface ItemCompra {
   materialId: string;
   marcaNome: string;
   nomeComercial: string;
   cor: string;
+  formato: FormatoFilamento;
+  situacao: SituacaoRolo;
   acabamento: string;
   diametro: number;
   pesoNominal: number;
   quantidadeRolos: number;
   pesoInicial: number;
+  pesoAtual: number;
   valorUnitario: string;
   observacoes: string;
   localizacao: string;
@@ -33,11 +37,14 @@ const itemInicial = (): ItemCompra => ({
   marcaNome: '',
   nomeComercial: '',
   cor: '',
+  formato: 'Carretel completo',
+  situacao: 'Disponível',
   acabamento: '',
   diametro: 1.75,
   pesoNominal: 1000,
   quantidadeRolos: 1,
   pesoInicial: 1000,
+  pesoAtual: 1000,
   valorUnitario: '',
   observacoes: '',
   localizacao: '',
@@ -92,10 +99,26 @@ export default function NovoFilamentoPage() {
     };
   }, []);
 
-  function atualizarItem(index: number, campo: keyof ItemCompra, valor: string | number) {
-    setItens((atuais) => atuais.map((item, itemIndex) =>
-      itemIndex === index ? { ...item, [campo]: valor } : item
-    ));
+  function atualizarItem<K extends keyof ItemCompra>(index: number, campo: K, valor: ItemCompra[K]) {
+    setItens((atuais) => atuais.map((item, itemIndex) => {
+      if (itemIndex !== index) return item;
+      const atualizado = { ...item, [campo]: valor };
+      if (campo === 'pesoInicial' && item.pesoAtual === item.pesoInicial) {
+        atualizado.pesoAtual = Number(valor);
+      }
+      if (campo === 'pesoAtual') {
+        atualizado.situacao = Number(valor) === 0
+          ? 'Vazio'
+          : item.situacao === 'Vazio' ? 'Disponível' : item.situacao;
+      }
+      if (campo === 'situacao') {
+        atualizado.situacao = valor === 'Vazio' || item.pesoAtual === 0
+          ? 'Vazio'
+          : valor as SituacaoRolo;
+        if (atualizado.situacao === 'Vazio') atualizado.pesoAtual = 0;
+      }
+      return atualizado;
+    }));
   }
 
   async function salvarCompraAnexo() {
@@ -116,8 +139,10 @@ export default function NovoFilamentoPage() {
         !item.cor.trim() || !Number.isInteger(item.quantidadeRolos) ||
         item.quantidadeRolos < 1 || !Number.isFinite(item.pesoInicial) ||
         item.pesoInicial <= 0 || !Number.isFinite(item.pesoNominal) ||
-        item.pesoNominal <= 0 || !Number.isFinite(item.diametro) || item.diametro <= 0) {
-        setErro('Confira material, marca, linha, cor, quantidade, diâmetro e pesos de todos os itens.');
+        item.pesoNominal <= 0 || !Number.isFinite(item.diametro) || item.diametro <= 0 ||
+        !Number.isFinite(item.pesoAtual) || item.pesoAtual < 0 ||
+        item.pesoAtual > item.pesoInicial) {
+        setErro('Confira material, marca, linha, cor, quantidade, diâmetro e pesos dos filamentos.');
         return;
       }
     }
@@ -167,7 +192,7 @@ export default function NovoFilamentoPage() {
         if (comprasEncontradas?.length !== 1) {
           throw new Error(
             comprasEncontradas?.length
-              ? 'Há mais de uma nota com esse número. Corrija os registros antes de vincular o rolo.'
+              ? 'Há mais de uma nota com esse número. Corrija os registros antes de vincular o filamento.'
               : 'Não foi encontrada uma nota fiscal com esse número.'
           );
         }
@@ -193,6 +218,7 @@ export default function NovoFilamentoPage() {
           .eq('marca_id', marcaId)
           .ilike('cor', item.cor.trim())
           .ilike('nome_comercial', item.nomeComercial.trim())
+          .eq('formato', item.formato)
           .maybeSingle();
         if (filamentoBuscaError) throw filamentoBuscaError;
 
@@ -203,6 +229,7 @@ export default function NovoFilamentoPage() {
             marca_id: marcaId,
             nome_comercial: item.nomeComercial.trim(),
             cor: item.cor.trim(),
+            formato: item.formato,
             acabamento: item.acabamento.trim() || null,
             diametro: item.diametro,
             peso_nominal_g: item.pesoNominal,
@@ -289,13 +316,13 @@ export default function NovoFilamentoPage() {
             ? temCompra ? numeroNota.trim() : numeroNotaAvulsa.trim()
             : null,
           peso_inicial_g: item.pesoInicial,
-          peso_atual_g: item.pesoInicial,
+          peso_atual_g: item.pesoAtual,
           valor_unitario: valorUnitario,
           data_compra: temCompra ? dataCompra : null,
           fornecedor: item.fornecedor.trim() || fornecedorCompra.trim() || null,
           localizacao: item.localizacao.trim() || null,
           observacoes: item.observacoes.trim() || null,
-          situacao: 'Disponível',
+          situacao: item.pesoAtual === 0 ? 'Vazio' : item.situacao,
         }));
         const { data: rolosInseridos, error: rolosError } = await supabase
           .from('rolos').insert(rolos).select('id');
@@ -372,7 +399,7 @@ export default function NovoFilamentoPage() {
           }}
             aria-pressed={modoCadastro === 'avulso'}
             className={`min-h-[44px] w-full rounded-lg border px-3 py-2.5 text-sm font-semibold sm:w-auto ${modoCadastro === 'avulso' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}>
-            Cadastrar Rolo Avulso
+            Cadastrar Filamento Avulso
           </button>
         </div>
 
@@ -430,12 +457,12 @@ export default function NovoFilamentoPage() {
         )}
 
         <h2 className="font-semibold text-slate-800 border-b pb-2">
-          {modoCadastro === 'compra' ? 'Produtos da nota fiscal' : 'Dados do rolo avulso'}
+          {modoCadastro === 'compra' ? 'Produtos da nota fiscal' : 'Dados do filamento avulso'}
         </h2>
         {itens.map((item, index) => (
           <fieldset key={index} className="border rounded-xl p-4 space-y-3">
             <legend className="px-2 text-sm font-semibold text-slate-700">
-              {modoCadastro === 'compra' ? `Produto ${index + 1}` : 'Rolo avulso'}
+              {modoCadastro === 'compra' ? `Produto ${index + 1}` : 'Filamento avulso'}
             </legend>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div>
@@ -462,7 +489,7 @@ export default function NovoFilamentoPage() {
                 <input required value={item.nomeComercial} onChange={(e) => atualizarItem(index, 'nomeComercial', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
               <label className="text-xs font-medium text-slate-600">Cor *
                 <input required value={item.cor} onChange={(e) => atualizarItem(index, 'cor', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
@@ -475,16 +502,37 @@ export default function NovoFilamentoPage() {
               <label className="text-xs font-medium text-slate-600">Peso nominal g
                 <input type="number" min="0.01" step="0.01" value={item.pesoNominal} onChange={(e) => atualizarItem(index, 'pesoNominal', Number(e.target.value))} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
-              <label className="text-xs font-medium text-slate-600">Quantidade
+              <label className="text-xs font-medium text-slate-600">Formato
+                <select value={item.formato}
+                  onChange={(event) => atualizarItem(index, 'formato', event.target.value as FormatoFilamento)}
+                  className="mt-1 w-full border rounded-lg p-2 text-sm">
+                  <option value="Carretel completo">Carretel completo</option>
+                  <option value="Refil">Refil</option>
+                </select>
+              </label>
+              <label className="text-xs font-medium text-slate-600">Quantidade de filamentos
                 <input type="number" min="1" step="1" value={modoCadastro === 'avulso' ? 1 : item.quantidadeRolos}
                   disabled={modoCadastro === 'avulso'}
                   onChange={(e) => atualizarItem(index, 'quantidadeRolos', Number(e.target.value))}
                   className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label className="text-xs font-medium text-slate-600">Peso inicial g
                 <input type="number" min="0.01" step="0.01" value={item.pesoInicial} onChange={(e) => atualizarItem(index, 'pesoInicial', Number(e.target.value))} className="mt-1 w-full border rounded-lg p-2 text-sm" />
+              </label>
+              <label className="text-xs font-medium text-slate-600">Peso atual g
+                <input type="number" min="0" max={item.pesoInicial} step="0.01" value={item.pesoAtual}
+                  onChange={(e) => atualizarItem(index, 'pesoAtual', Number(e.target.value))}
+                  className="mt-1 w-full border rounded-lg p-2 text-sm" />
+              </label>
+              <label className="text-xs font-medium text-slate-600">Situação
+                <select value={item.situacao}
+                  onChange={(event) => atualizarItem(index, 'situacao', event.target.value as SituacaoRolo)}
+                  className="mt-1 w-full border rounded-lg p-2 text-sm">
+                  <option value="Disponível">Disponível</option>
+                  <option value="Vazio">Vazio</option>
+                </select>
               </label>
               <label className="text-xs font-medium text-slate-600">Valor unitário
                 <input type="number" min="0" step="0.01" value={item.valorUnitario} onChange={(e) => atualizarItem(index, 'valorUnitario', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
@@ -512,7 +560,7 @@ export default function NovoFilamentoPage() {
           </button>
         )}
         <button type="submit" disabled={loading || materiais.length === 0} className="min-h-[44px] w-full bg-slate-900 text-white py-2.5 rounded-lg font-medium disabled:opacity-50">
-          {loading ? 'Salvando...' : modoCadastro === 'compra' ? 'Salvar Nota Fiscal e gerar rolos' : 'Cadastrar rolo avulso'}
+          {loading ? 'Salvando...' : modoCadastro === 'compra' ? 'Salvar Nota Fiscal e cadastrar filamentos' : 'Cadastrar filamento avulso'}
         </button>
       </form>
     </main>

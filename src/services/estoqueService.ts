@@ -37,32 +37,36 @@ export async function registrarPesagem({
     .single();
 
   if (fetchError) throw fetchError;
-  if (!rolo) throw new Error('Rolo não encontrado.');
+  if (!rolo) throw new Error('Filamento não encontrado.');
   if (!Number.isFinite(novoPesoG) || novoPesoG < 0) {
     throw new Error('O peso precisa ser um número válido e não negativo.');
   }
   if (!Number.isFinite(Number(rolo.peso_inicial_g)) || Number(rolo.peso_inicial_g) <= 0) {
-    throw new Error('O rolo possui peso inicial inválido; corrija o cadastro antes de pesá-lo.');
+    throw new Error('O filamento possui peso inicial inválido; corrija o cadastro antes de pesá-lo.');
   }
 
+  const pesoFinal = situacaoInformada === 'Vazio' ? 0 : novoPesoG;
+
   // 2. Regra de negócio: peso atual não pode exceder inicial sem confirmação
-  if (novoPesoG > rolo.peso_inicial_g && !ajusteJustificado) {
+  if (pesoFinal > rolo.peso_inicial_g && !ajusteJustificado) {
     throw new PesoAcimaInicialError();
   }
 
   // 3. Regra de negócio: coerência de situação 'Vazio'
-  let novaSituacao = novoPesoG === 0
+  const situacaoCalculada = pesoFinal === 0
     ? 'Vazio'
     : rolo.situacao === 'Vazio'
       ? 'Disponível'
       : rolo.situacao;
-  if (situacaoInformada) novaSituacao = novoPesoG === 0 ? 'Vazio' : situacaoInformada;
+  const novaSituacao = situacaoInformada
+    ? pesoFinal === 0 ? 'Vazio' : situacaoInformada
+    : situacaoCalculada;
 
   // 4. Atualiza o rolo
   const { error: updateError } = await supabase
     .from('rolos')
     .update({
-      peso_atual_g: novoPesoG,
+      peso_atual_g: pesoFinal,
       situacao: novaSituacao,
       ultima_pesagem: new Date().toISOString()
     })
@@ -75,7 +79,7 @@ export async function registrarPesagem({
     rolo_id: roloId,
     tipo: ajusteJustificado ? 'Ajuste' : 'Pesagem',
     peso_anterior_g: rolo.peso_atual_g,
-    peso_novo_g: novoPesoG,
+    peso_novo_g: pesoFinal,
     situacao_anterior: rolo.situacao,
     situacao_nova: novaSituacao,
     observacao
@@ -88,7 +92,7 @@ export async function registrarPesagem({
   }
 
   return {
-    percentualRestante: Number(((novoPesoG / rolo.peso_inicial_g) * 100).toFixed(1)),
-    consumoAcumulado: Number((rolo.peso_inicial_g - novoPesoG).toFixed(1))
+    percentualRestante: Number(((pesoFinal / rolo.peso_inicial_g) * 100).toFixed(1)),
+    consumoAcumulado: Number((rolo.peso_inicial_g - pesoFinal).toFixed(1))
   };
 }

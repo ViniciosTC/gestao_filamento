@@ -240,7 +240,7 @@ export default function PerfisPage() {
   async function salvarEdicaoPerfil() {
     if (!perfilEditando) return;
     setErro('');
-    if (!confirm('ATENÇÃO: esta edição afetará todos os rolos compatíveis vinculados a este perfil compartilhado. Deseja continuar salvando a alteração?')) return;
+    if (!confirm('ATENÇÃO: esta edição afetará todos os filamentos compatíveis vinculados a este perfil compartilhado. Deseja continuar salvando a alteração?')) return;
     setSaving(true);
     try {
       const payload = montarPayloadEdicao();
@@ -547,7 +547,7 @@ export default function PerfisPage() {
               {perfilEditando?.id === perfil.id ? (
                 <div className="border-t pt-3 space-y-3">
                   <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">
-                    Perfil compartilhado: as alterações poderão afetar todos os rolos compatíveis vinculados.
+                    Perfil compartilhado: as alterações poderão afetar todos os filamentos compatíveis vinculados.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input value={edicaoDraft.nome} onChange={(e) => setEdicaoDraft((d) => ({ ...d, nome: e.target.value }))}
