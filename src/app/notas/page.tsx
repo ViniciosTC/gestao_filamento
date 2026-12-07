@@ -150,7 +150,7 @@ export default function NotasPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Notas fiscais</h1>
         </div>
         <Link href="/novo"
-          className="inline-flex h-10 items-center justify-center gap-2 self-start whitespace-nowrap rounded-xl bg-teal-700 px-4 text-sm font-medium text-white transition hover:bg-teal-800 sm:self-auto">
+          className="header-action-button inline-flex h-10 items-center justify-center gap-2 self-start whitespace-nowrap rounded-xl bg-teal-700 px-4 text-sm font-medium text-white transition hover:bg-teal-800 sm:self-auto">
           <Plus size={16} aria-hidden="true" />Cadastrar compra
         </Link>
       </header>

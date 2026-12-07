@@ -861,6 +861,10 @@ a {
   color: #087c89;
 }
 
+.form-page a.header-action-button {
+  color: #fff;
+}
+
 .form-page form h2 {
   color: var(--navy);
   font-size: 15px;
