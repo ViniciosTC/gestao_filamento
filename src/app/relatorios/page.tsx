@@ -461,9 +461,9 @@ export default function RelatoriosPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Painel e Relatórios</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link href="/notas" className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Notas fiscais</Link>
-          <button onClick={exportarExcel} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">Exportar Excel</button>
-          <button onClick={exportarPDF} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Exportar PDF</button>
+          <Link href="/notas" className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Notas fiscais</Link>
+          <button onClick={exportarExcel} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">Exportar Excel</button>
+          <button onClick={exportarPDF} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Exportar PDF</button>
         </div>
       </header>
 
