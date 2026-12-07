@@ -52,15 +52,18 @@ export async function registrarPesagem({
     throw new PesoAcimaInicialError();
   }
 
-  // 3. Regra de negócio: coerência de situação 'Vazio'
-  const situacaoCalculada = pesoFinal === 0
+  // 3. Coerência entre peso e situação, preservando empréstimos e descartes.
+  const situacaoProtegida = situacaoInformada === 'Emprestado' || situacaoInformada === 'Descartado'
+    ? situacaoInformada
+    : rolo.situacao === 'Emprestado' || rolo.situacao === 'Descartado'
+      ? rolo.situacao
+      : null;
+  const novaSituacao = pesoFinal === 0
     ? 'Vazio'
-    : rolo.situacao === 'Vazio'
-      ? 'Disponível'
-      : rolo.situacao;
-  const novaSituacao = situacaoInformada
-    ? pesoFinal === 0 ? 'Vazio' : situacaoInformada
-    : situacaoCalculada;
+    : situacaoProtegida ??
+      (pesoFinal < Number(rolo.peso_inicial_g)
+        ? 'Em uso'
+        : situacaoInformada ?? (rolo.situacao === 'Vazio' ? 'Disponível' : rolo.situacao));
 
   // 4. Atualiza o rolo
   const { error: updateError } = await supabase

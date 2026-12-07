@@ -155,6 +155,14 @@ export default function NotasPage() {
         const itensDaCompra = itens.filter((item) => item.compra_id === compra.id);
         const pesoInicial = rolosDaCompra.reduce((total, rolo) => total + Number(rolo.peso_inicial_g || 0), 0);
         const pesoAtual = rolosDaCompra.reduce((total, rolo) => total + Number(rolo.peso_atual_g || 0), 0);
+        const totalCalculado = itensDaCompra.length > 0 &&
+          itensDaCompra.every((item) => item.valor_unitario !== null)
+          ? itensDaCompra.reduce(
+            (total, item) => total + Number(item.valor_unitario) * item.quantidade,
+            0
+          )
+          : null;
+        const valorTotal = compra.valor_total ?? totalCalculado;
 
         return (
           <article key={compra.id} className="overflow-hidden rounded-2xl border bg-white shadow-sm">
@@ -166,7 +174,7 @@ export default function NotasPage() {
                   <span><small className="block text-slate-500">Fornecedor</small><strong>{compra.fornecedor || '—'}</strong></span>
                   <span><small className="block text-slate-500">Filamentos vinculados</small><strong>{rolosDaCompra.length}</strong></span>
                   <span><small className="block text-slate-500">Peso inicial / atual</small><strong>{pesoInicial.toFixed(1)}g / {pesoAtual.toFixed(1)}g</strong></span>
-                  <span><small className="block text-slate-500">Valor total</small><strong>R$ {Number(compra.valor_total ?? 0).toFixed(2)}</strong></span>
+                  <span><small className="block text-slate-500">Valor total</small><strong>{valorTotal === null ? '—' : `R$ ${Number(valorTotal).toFixed(2)}`}</strong></span>
                   {compra.frete !== null && <span><small className="block text-slate-500">Frete</small><strong>R$ {Number(compra.frete).toFixed(2)}</strong></span>}
                   <span className="self-end text-slate-500">Expandir itens e filamentos ▾</span>
                 </div>
@@ -189,7 +197,10 @@ export default function NotasPage() {
                         <span>{item.quantidade} filamento(s) · {item.peso_inicial_g}g cada</span>
                       </div>
                       {item.valor_unitario !== null && (
-                        <p className="mt-1 text-xs text-slate-500">Valor unitário: R$ {Number(item.valor_unitario).toFixed(2)}</p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Valor unitário: R$ {Number(item.valor_unitario).toFixed(2)} ·
+                          {' '}Total do item: R$ {(Number(item.valor_unitario) * item.quantidade).toFixed(2)}
+                        </p>
                       )}
                     </div>
                   ))}

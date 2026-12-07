@@ -631,15 +631,28 @@ export default function RelatoriosPage() {
       {aba === 'compras' && (
         <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-2">
           <h2 className="font-bold">Histórico de compras</h2>
-          {compras.map((compra) => (
-            <div key={compra.id} className="flex flex-col justify-between gap-2 border-b py-2 text-sm sm:flex-row sm:gap-3">
-              <span className="min-w-0 break-words">
-                <strong>{compra.numero_nf || 'Sem nota fiscal'}</strong> • {compra.data_aquisicao}
-                {' '}• {compra.fornecedor || 'Fornecedor não informado'}
-              </span>
-              <span className="font-medium">R$ {Number(compra.valor_total || 0).toFixed(2)}</span>
-            </div>
-          ))}
+          {compras.map((compra) => {
+            const itensDaCompra = itensCompra.filter((item) => item.compra_id === compra.id);
+            const totalCalculado = itensDaCompra.length > 0 &&
+              itensDaCompra.every((item) => item.valor_unitario !== null)
+              ? itensDaCompra.reduce(
+                (total, item) => total + Number(item.valor_unitario) * item.quantidade,
+                0
+              )
+              : null;
+            const valorTotal = compra.valor_total ?? totalCalculado;
+            return (
+              <div key={compra.id} className="flex flex-col justify-between gap-2 border-b py-2 text-sm sm:flex-row sm:gap-3">
+                <span className="min-w-0 break-words">
+                  <strong>{compra.numero_nf || 'Sem nota fiscal'}</strong> • {compra.data_aquisicao}
+                  {' '}• {compra.fornecedor || 'Fornecedor não informado'}
+                </span>
+                <span className="font-medium">
+                  {valorTotal === null ? '—' : `R$ ${Number(valorTotal).toFixed(2)}`}
+                </span>
+              </div>
+            );
+          })}
           {compras.length === 0 && <p className="text-sm text-slate-500">Nenhuma compra registrada.</p>}
         </section>
       )}

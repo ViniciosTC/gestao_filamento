@@ -108,15 +108,21 @@ export default function NovoFilamentoPage() {
       if (campo === 'pesoInicial' && item.pesoAtual === item.pesoInicial) {
         atualizado.pesoAtual = Number(valor);
       }
-      if (campo === 'pesoAtual') {
-        atualizado.situacao = Number(valor) === 0
+      if (campo === 'pesoAtual' || campo === 'pesoInicial') {
+        atualizado.situacao = atualizado.pesoAtual === 0
           ? 'Vazio'
-          : item.situacao === 'Vazio' ? 'Disponível' : item.situacao;
+          : atualizado.pesoAtual < atualizado.pesoInicial
+            ? 'Em uso'
+            : item.situacao === 'Vazio' || item.situacao === 'Em uso'
+              ? 'Disponível'
+              : item.situacao;
       }
       if (campo === 'situacao') {
         atualizado.situacao = valor === 'Vazio' || item.pesoAtual === 0
           ? 'Vazio'
-          : valor as SituacaoRolo;
+          : item.pesoAtual < item.pesoInicial
+            ? 'Em uso'
+            : valor as SituacaoRolo;
         if (atualizado.situacao === 'Vazio') atualizado.pesoAtual = 0;
       }
       return atualizado;
@@ -149,7 +155,17 @@ export default function NovoFilamentoPage() {
       }
     }
 
-    const totalCompra = valorTotalCompra.trim() ? Number(valorTotalCompra) : null;
+    const valoresUnitariosCompletos = itens.length > 0 &&
+      itens.every((item) => item.valorUnitario.trim() !== '');
+    const totalItens = valoresUnitariosCompletos
+      ? itens.reduce(
+        (total, item) => total + Number(item.valorUnitario) * item.quantidadeRolos,
+        0
+      )
+      : null;
+    const totalCompra = valorTotalCompra.trim()
+      ? Number(valorTotalCompra)
+      : totalItens;
     const valorFrete = frete.trim() ? Number(frete) : null;
     const temCompra = modoCadastro === 'compra';
     if (temCompra && (!dataCompra || !numeroNota.trim())) {
@@ -536,6 +552,7 @@ export default function NovoFilamentoPage() {
                   onChange={(event) => atualizarItem(index, 'situacao', event.target.value as SituacaoRolo)}
                   className="mt-1 w-full border rounded-lg p-2 text-sm">
                   <option value="Disponível">Disponível</option>
+                  <option value="Em uso">Em uso</option>
                   <option value="Vazio">Vazio</option>
                 </select>
               </label>

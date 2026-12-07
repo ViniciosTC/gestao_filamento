@@ -7,7 +7,8 @@ Aplicação web para acompanhar filamentos, pesagens, empréstimos, perfis de im
 - Cadastro de filamentos por nota fiscal ou como unidade avulsa, com formato **Carretel completo** ou **Refil**.
 - Catálogo com filtros por texto, situação, material, marca e faixa de peso, além de ordenação por até três critérios.
 - Ficha individual com histórico de pesagens e movimentações, empréstimos, perfis de impressão e fotografias.
-- Pesagem rápida com atalhos para reduzir o peso. Ao registrar `0 g`, a situação passa a **Vazio**; ao selecionar **Vazio**, o peso é ajustado para `0 g`.
+- Pesagem rápida com atalhos para reduzir o peso. Peso parcial passa a situação para **Em uso**; ao registrar `0 g`, a situação passa a **Vazio**; ao selecionar **Vazio**, o peso é ajustado para `0 g`.
+- Valores totais dos itens e da nota são calculados pela quantidade e pelo valor unitário quando não forem informados manualmente.
 - Relatórios de estoque e resumos por material, marca e cor.
 
 As fotografias são armazenadas no bucket `filamentos-fotos` do Supabase Storage e registradas com URLs públicas permanentes. O bucket deve permitir leitura pública para que as imagens sejam carregadas sem autenticação; as permissões de envio e exclusão devem continuar restritas pelas políticas do Storage.
