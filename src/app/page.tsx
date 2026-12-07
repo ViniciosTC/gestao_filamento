@@ -45,6 +45,10 @@ function isCampoOrdenacao(value: string): value is CampoOrdenacao {
   return opcoesOrdenacao.some((opcao) => opcao.valor === value);
 }
 
+function estaNoEstoque(situacao: SituacaoRolo) {
+  return situacao === 'Disponível' || situacao === 'Em uso';
+}
+
 export default function HomePage() {
   const router = useRouter();
   const [rolos, setRolos] = useState<CatalogoRolo[]>([]);
@@ -191,7 +195,7 @@ export default function HomePage() {
     );
     const matchSituacao = situacaoFiltro === 'Todos'
       || (situacaoFiltro === 'Atenção'
-        ? Number(r.peso_atual_g) <= 200 && r.situacao !== 'Vazio'
+        ? Number(r.peso_atual_g) <= 200 && estaNoEstoque(r.situacao)
         : r.situacao === situacaoFiltro);
     const matchMaterial = materialFiltro === 'Todos' || r.filamentos.materiais.nome === materialFiltro;
     const matchMarca = marcaFiltro === 'Todos' || r.filamentos.marcas.nome === marcaFiltro;
@@ -199,7 +203,7 @@ export default function HomePage() {
     const matchPeso = pesoFiltro === 'Todos'
       || (pesoFiltro === 'Cheio' && peso > 700)
       || (pesoFiltro === 'Médio' && peso >= 201 && peso <= 700)
-      || (pesoFiltro === 'Baixo' && peso <= 200);
+      || (pesoFiltro === 'Baixo' && peso <= 200 && estaNoEstoque(r.situacao));
     return matchTexto && matchSituacao && matchMaterial && matchMarca && matchPeso;
   }).sort((a, b) => {
     for (const campo of ordenacao) {
@@ -223,7 +227,9 @@ export default function HomePage() {
   });
   const disponiveis = rolos.filter((rolo) => rolo.situacao === 'Disponível').length;
   const pesoTotal = rolos.reduce((total, rolo) => total + Number(rolo.peso_atual_g || 0), 0);
-  const alertas = rolos.filter((rolo) => rolo.peso_atual_g <= 200 && rolo.situacao !== 'Vazio').length;
+  const alertas = rolos.filter((rolo) =>
+    Number(rolo.peso_atual_g) <= 200 && estaNoEstoque(rolo.situacao)
+  ).length;
   const ordenacoesAtivas = ordenacao
     .filter((campo) => campo !== '')
     .map((campo) => opcoesOrdenacao.find((opcao) => opcao.valor === campo)?.rotulo ?? '');
