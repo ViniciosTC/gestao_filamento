@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { firstRelation, getErrorMessage } from '@/lib/domain';
 import type { Impressora, Material, PerfilImpressao } from '@/lib/domain';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 
 export default function PerfisPage() {
   const [perfis, setPerfis] = useState<PerfilImpressao[]>([]);
@@ -351,11 +352,12 @@ export default function PerfisPage() {
 
   return (
     <main className="form-page">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/" className="text-sm text-slate-500 hover:text-slate-900">← Voltar ao estoque</Link>
-          <h1 className="text-xl font-bold text-slate-900">Biblioteca de Perfis de Impressão</h1>
-        </div>
+      <header className="mb-6 flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
+        <Link href="/" aria-label="Voltar ao catálogo" title="Voltar ao catálogo"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
+          <ArrowLeft size={18} aria-hidden="true" />
+        </Link>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Biblioteca de Perfis de Impressão</h1>
       </header>
 
       {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}

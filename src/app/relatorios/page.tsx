@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ArrowLeft, FileSpreadsheet, FileText, Files } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -455,15 +456,24 @@ export default function RelatoriosPage() {
 
   return (
     <main className="report-page space-y-4">
-      <header className="flex flex-col gap-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <Link href="/" className="text-sm text-slate-500 hover:text-slate-800">← Voltar ao catálogo</Link>
+      <header className="mb-6 flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/" aria-label="Voltar ao catálogo" title="Voltar ao catálogo"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
+            <ArrowLeft size={18} aria-hidden="true" />
+          </Link>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Painel e Relatórios</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link href="/notas" className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Notas fiscais</Link>
-          <button onClick={exportarExcel} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">Exportar Excel</button>
-          <button onClick={exportarPDF} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Exportar PDF</button>
+        <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
+          <Link href="/notas" className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <Files size={16} aria-hidden="true" />Notas fiscais
+          </Link>
+          <button onClick={exportarExcel} className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700">
+            <FileSpreadsheet size={16} aria-hidden="true" />Exportar Excel
+          </button>
+          <button onClick={exportarPDF} className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800">
+            <FileText size={16} aria-hidden="true" />Exportar PDF
+          </button>
         </div>
       </header>
 

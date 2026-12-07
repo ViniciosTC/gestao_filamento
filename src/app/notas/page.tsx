@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { firstRelation, getErrorMessage } from '@/lib/domain';
 import { supabase } from '@/lib/supabase';
 
@@ -140,12 +141,18 @@ export default function NotasPage() {
 
   return (
     <main className="form-page space-y-4">
-      <header className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
-        <div>
-          <Link href="/relatorios" className="text-sm text-slate-500 hover:text-slate-900">← Relatórios</Link>
-          <h1 className="text-xl font-bold text-slate-900">Notas fiscais</h1>
+      <header className="mb-6 flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/relatorios" aria-label="Voltar aos relatórios" title="Voltar aos relatórios"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
+            <ArrowLeft size={18} aria-hidden="true" />
+          </Link>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Notas fiscais</h1>
         </div>
-        <Link href="/novo" className="justify-self-start text-sm text-blue-700 underline">Cadastrar compra</Link>
+        <Link href="/novo"
+          className="inline-flex h-10 items-center justify-center gap-2 self-start whitespace-nowrap rounded-xl bg-teal-700 px-4 text-sm font-medium text-white transition hover:bg-teal-800 sm:self-auto">
+          <Plus size={16} aria-hidden="true" />Cadastrar compra
+        </Link>
       </header>
 
       {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}

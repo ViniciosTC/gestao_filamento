@@ -5,7 +5,8 @@ import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { getErrorMessage, SituacaoRolo } from '@/lib/domain';
 import type { FormatoFilamento } from '@/lib/domain';
-import { Paperclip } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowLeft, Paperclip } from 'lucide-react';
 
 interface ItemCompra {
   materialId: string;
@@ -390,7 +391,13 @@ export default function NovoFilamentoPage() {
 
   return (
     <main className="form-page">
-      <h1 className="text-xl font-bold text-slate-900">Cadastro de estoque</h1>
+      <header className="mb-6 flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
+        <Link href="/" aria-label="Voltar ao catálogo" title="Voltar ao catálogo"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
+          <ArrowLeft size={18} aria-hidden="true" />
+        </Link>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Novo filamento</h1>
+      </header>
       <form onSubmit={handleSalvar} className="space-y-4 bg-white p-5 rounded-2xl border shadow-sm">
         {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
 

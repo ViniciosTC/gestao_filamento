@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Boxes, CircleAlert, PackageCheck, Scale, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowUp, Boxes, CircleAlert, PackageCheck, Scale, Search, SlidersHorizontal } from 'lucide-react';
 import { FilamentoCard } from '@/components/FilamentoCard';
 import {
   HistoricoPesagemError,
@@ -61,6 +61,9 @@ export default function HomePage() {
   ]);
   const [ordenacaoAberta, setOrdenacaoAberta] = useState(false);
   const [roloPesagem, setRoloPesagem] = useState<CatalogoRolo | null>(null);
+  const buscaRef = useRef<HTMLInputElement>(null);
+  const listaRef = useRef<HTMLElement>(null);
+  const [mostrarAtalhoBusca, setMostrarAtalhoBusca] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -122,6 +125,11 @@ export default function HomePage() {
       active = false;
     };
   }, [reloadKey, router]);
+
+  function voltarParaBusca() {
+    buscaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    buscaRef.current?.focus({ preventScroll: true });
+  }
 
   async function handlePesarRapido(rolo: CatalogoRolo) {
     setRoloPesagem(rolo);
@@ -228,11 +236,33 @@ export default function HomePage() {
     setSituacaoFiltro(filtro);
   }
 
+  useEffect(() => {
+    function atualizarAtalhoBusca() {
+      const busca = buscaRef.current;
+      const lista = listaRef.current;
+      if (!busca || !lista) {
+        setMostrarAtalhoBusca(false);
+        return;
+      }
+      const buscaForaDaTela = busca.getBoundingClientRect().bottom < 0;
+      const listaAindaVisivel = lista.getBoundingClientRect().bottom > window.innerHeight;
+      setMostrarAtalhoBusca(buscaForaDaTela && listaAindaVisivel);
+    }
+
+    window.addEventListener('scroll', atualizarAtalhoBusca, { passive: true });
+    window.addEventListener('resize', atualizarAtalhoBusca);
+    atualizarAtalhoBusca();
+    return () => {
+      window.removeEventListener('scroll', atualizarAtalhoBusca);
+      window.removeEventListener('resize', atualizarAtalhoBusca);
+    };
+  }, [rolosFiltrados.length, filtroTexto, situacaoFiltro, materialFiltro, marcaFiltro, pesoFiltro]);
+
   if (loading) return <p className="app-page text-slate-600">Carregando estoque...</p>;
 
   return (
     <main className="app-page">
-      <section className="dashboard-hero" aria-labelledby="dashboard-title">
+      <section className="dashboard-hero" aria-label="Gestão de materiais">
         <div className="dashboard-hero__image">
           <Image
             src="/banner%20(1).png"
@@ -244,12 +274,6 @@ export default function HomePage() {
         </div>
         <div className="dashboard-hero__content">
           <span className="hero-kicker"><Boxes size={14} /> Gestão de materiais</span>
-          <h1 id="dashboard-title" className="dashboard-hero__title">
-            Seu estoque, <span className="dashboard-hero__accent">sob controle.</span>
-          </h1>
-          <p className="dashboard-hero__description">
-            Acompanhe seus filamentos, pesagens e disponibilidade em um só lugar.
-          </p>
         </div>
       </section>
 
@@ -290,6 +314,7 @@ export default function HomePage() {
           <label className="stock-search">
             <Search size={17} aria-hidden="true" />
             <input
+              ref={buscaRef}
               type="search"
               placeholder="Buscar por código, cor, material ou marca..."
               value={filtroTexto}
@@ -381,7 +406,7 @@ export default function HomePage() {
         </p>
       )}
 
-      <section className="stock-grid" aria-label="Filamentos cadastrados">
+      <section ref={listaRef} className="stock-grid" aria-label="Filamentos cadastrados">
         {rolosFiltrados.map((rolo) => (
           <FilamentoCard
             key={rolo.id}
@@ -412,6 +437,15 @@ export default function HomePage() {
           onFechar={() => setRoloPesagem(null)}
           onConfirmar={(dados) => void confirmarPesagemRapidada(dados)}
         />
+      )}
+      {mostrarAtalhoBusca && (
+        <button type="button" onClick={voltarParaBusca}
+          aria-label="Voltar ao início da lista e pesquisar"
+          title="Voltar à pesquisa"
+          className="fixed bottom-5 right-5 z-30 inline-flex h-11 items-center gap-2 rounded-full border border-white/60 bg-white/80 px-3 text-slate-700 shadow-lg backdrop-blur-md transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600">
+          <ArrowUp size={16} aria-hidden="true" />
+          <Search size={16} aria-hidden="true" />
+        </button>
       )}
     </main>
   );

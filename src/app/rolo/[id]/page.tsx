@@ -10,7 +10,7 @@ import {
 } from '@/services/estoqueService';
 import { UploadFotoForm } from '@/components/UploadFotoForm';
 import Image from 'next/image';
-import { Activity, ArrowRightLeft, Scale } from 'lucide-react';
+import { Activity, ArrowLeft, ArrowRightLeft, Scale } from 'lucide-react';
 import {
   Emprestimo,
   firstRelation,
@@ -559,9 +559,16 @@ function FichaRoloContent() {
   if (loading) return <p className="p-6 text-slate-600">Carregando ficha...</p>;
   if (!rolo) {
     return (
-      <main className="p-6 space-y-3">
+      <main className="app-page">
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => router.push('/')}
+            aria-label="Voltar ao catálogo" title="Voltar ao catálogo"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+          <h1 className="text-xl font-bold text-slate-900">Ficha do filamento</h1>
+        </div>
         <p role="alert" className="text-sm text-red-700">{erro || 'Filamento não encontrado.'}</p>
-        <button onClick={() => router.push('/')} className="text-sm underline">Voltar ao estoque</button>
       </main>
     );
   }
@@ -588,14 +595,17 @@ function FichaRoloContent() {
   return (
     <main className="detail-page">
       {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
-      <button onClick={() => router.push('/')} className="inline-flex min-h-[44px] items-center text-sm text-slate-600 hover:text-slate-900">
-        ← Voltar ao catálogo
-      </button>
 
       {/* Cabeçalho da Ficha */}
       <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-4">
-        <div className="flex flex-wrap justify-between items-start gap-4">
-          <div>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+          <div className="flex min-w-0 items-start gap-3">
+            <button type="button" onClick={() => router.push('/')}
+              aria-label="Voltar ao catálogo" title="Voltar ao catálogo"
+              className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
+              <ArrowLeft size={18} aria-hidden="true" />
+            </button>
+            <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-mono bg-slate-100 px-2 py-1 rounded text-slate-700">
                 Filamento #{rolo.codigo_rolo}
@@ -607,9 +617,10 @@ function FichaRoloContent() {
               {rolo.filamentos.materiais.nome} • {rolo.filamentos.marcas.nome} ({rolo.filamentos.nome_comercial})
             </p>
             <p className="text-sm text-slate-500">Formato: {rolo.filamentos.formato}</p>
+            </div>
           </div>
 
-          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+          <div className="grid w-full grid-cols-1 gap-2 sm:w-auto sm:grid-cols-2">
             <button type="button" onClick={() => setModoEdicao((value) => !value)}
               className="detail-button-secondary min-h-[44px] w-full sm:w-auto">
               {modoEdicao ? 'Cancelar edição' : 'Editar ficha'}
