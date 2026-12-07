@@ -55,7 +55,7 @@ export function UploadFotoForm({ roloId, onSucesso }: {
   }
 
   return (
-    <div className="p-4 border rounded-xl bg-slate-50 space-y-3">
+    <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50 p-4">
       {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
       <select
         value={categoria}
@@ -63,7 +63,7 @@ export function UploadFotoForm({ roloId, onSucesso }: {
           const value = e.target.value;
           if (isCategoriaFoto(value)) setCategoria(value);
         }}
-        className="w-full border rounded-lg p-2 text-sm bg-white"
+        className="w-full rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm"
       >
         <option value="Principal - Rolo/Cor">Foto Principal – Filamento / Cor</option>
         <option value="Complementar">Foto Complementar</option>
@@ -74,13 +74,13 @@ export function UploadFotoForm({ roloId, onSucesso }: {
         placeholder="Descrição opcional (ex: Teste de torre de temperatura)"
         value={descricao}
         onChange={(e) => setDescricao(e.target.value)}
-        className="w-full border rounded-lg p-2 text-sm bg-white"
+        className="w-full rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm"
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div>
           <label htmlFor={`${inputId}-camera`}
-            className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-slate-900 py-2.5 text-center text-sm font-medium text-white cursor-pointer">
+            className="flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-xl bg-slate-900 py-2.5 text-center text-sm font-medium text-white">
             {enviando ? 'Enviando...' : 'Tirar foto'}
           </label>
           <input
@@ -95,7 +95,7 @@ export function UploadFotoForm({ roloId, onSucesso }: {
         </div>
         <div>
           <label htmlFor={`${inputId}-galeria`}
-            className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-slate-300 bg-white py-2.5 text-center text-sm font-medium text-slate-800 cursor-pointer">
+            className="flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-xl border border-slate-200/80 bg-white py-2.5 text-center text-sm font-medium text-slate-700">
             {enviando ? 'Enviando...' : 'Escolher da galeria'}
           </label>
           <input

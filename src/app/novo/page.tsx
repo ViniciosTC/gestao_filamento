@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { getErrorMessage, SituacaoRolo } from '@/lib/domain';
 import type { FormatoFilamento } from '@/lib/domain';
+import { Paperclip } from 'lucide-react';
 
 interface ItemCompra {
   materialId: string;
@@ -53,6 +54,7 @@ const itemInicial = (): ItemCompra => ({
 
 export default function NovoFilamentoPage() {
   const router = useRouter();
+  const comprovanteInputId = useId();
   const [modoCadastro, setModoCadastro] = useState<'compra' | 'avulso'>('compra');
   const [materiais, setMateriais] = useState<{ id: string; nome: string }[]>([]);
   const [notasExistentes, setNotasExistentes] = useState<NotaExistente[]>([]);
@@ -376,11 +378,11 @@ export default function NovoFilamentoPage() {
       <form onSubmit={handleSalvar} className="space-y-4 bg-white p-5 rounded-2xl border shadow-sm">
         {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="segmented-control" role="group" aria-label="Modo de cadastro">
           <button type="button" onClick={() => setModoCadastro('compra')}
             aria-pressed={modoCadastro === 'compra'}
-            className={`min-h-[44px] w-full rounded-lg border px-3 py-2.5 text-sm font-semibold sm:w-auto ${modoCadastro === 'compra' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}>
-            Cadastrar Nota Fiscal (com vários produtos)
+            className="w-full">
+            Nota Fiscal
           </button>
           <button type="button" onClick={() => {
             setModoCadastro('avulso');
@@ -398,8 +400,8 @@ export default function NovoFilamentoPage() {
             })));
           }}
             aria-pressed={modoCadastro === 'avulso'}
-            className={`min-h-[44px] w-full rounded-lg border px-3 py-2.5 text-sm font-semibold sm:w-auto ${modoCadastro === 'avulso' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}>
-            Cadastrar Filamento Avulso
+            className="w-full">
+            Filamento Avulso
           </button>
         </div>
 
@@ -421,9 +423,18 @@ export default function NovoFilamentoPage() {
           <label className="text-xs font-medium text-slate-600">Fornecedor da compra
             <input value={fornecedorCompra} onChange={(e) => setFornecedorCompra(e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
           </label>
-          <label className="text-xs font-medium text-slate-600">Comprovante / nota fiscal
-            <input type="file" accept=".pdf,image/*" onChange={(e) => setComprovante(e.target.files?.[0] ?? null)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
-          </label>
+          <div>
+            <span className="block text-xs font-medium text-slate-600">Comprovante / nota fiscal</span>
+            <input id={comprovanteInputId} type="file" accept=".pdf,image/*"
+              onChange={(e) => setComprovante(e.target.files?.[0] ?? null)}
+              className="file-upload__input" />
+            <label htmlFor={comprovanteInputId} className="file-upload mt-1">
+              <Paperclip size={17} aria-hidden="true" />
+              <span className="file-upload__name">
+                {comprovante?.name || 'Anexar PDF/imagem'}
+              </span>
+            </label>
+          </div>
         </div>
         <label className="block text-xs font-medium text-slate-600">Frete
           <input type="number" min="0" step="0.01" value={frete} onChange={(e) => setFrete(e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
@@ -489,18 +500,9 @@ export default function NovoFilamentoPage() {
                 <input required value={item.nomeComercial} onChange={(e) => atualizarItem(index, 'nomeComercial', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label className="text-xs font-medium text-slate-600">Cor *
                 <input required value={item.cor} onChange={(e) => atualizarItem(index, 'cor', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
-              </label>
-              <label className="text-xs font-medium text-slate-600">Acabamento
-                <input value={item.acabamento} onChange={(e) => atualizarItem(index, 'acabamento', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
-              </label>
-              <label className="text-xs font-medium text-slate-600">Diâmetro mm
-                <input type="number" min="0.01" step="0.01" value={item.diametro} onChange={(e) => atualizarItem(index, 'diametro', Number(e.target.value))} className="mt-1 w-full border rounded-lg p-2 text-sm" />
-              </label>
-              <label className="text-xs font-medium text-slate-600">Peso nominal g
-                <input type="number" min="0.01" step="0.01" value={item.pesoNominal} onChange={(e) => atualizarItem(index, 'pesoNominal', Number(e.target.value))} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
               <label className="text-xs font-medium text-slate-600">Formato
                 <select value={item.formato}
@@ -518,6 +520,9 @@ export default function NovoFilamentoPage() {
               </label>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="text-xs font-medium text-slate-600">Peso nominal g
+                <input type="number" min="0.01" step="0.01" value={item.pesoNominal} onChange={(e) => atualizarItem(index, 'pesoNominal', Number(e.target.value))} className="mt-1 w-full border rounded-lg p-2 text-sm" />
+              </label>
               <label className="text-xs font-medium text-slate-600">Peso inicial g
                 <input type="number" min="0.01" step="0.01" value={item.pesoInicial} onChange={(e) => atualizarItem(index, 'pesoInicial', Number(e.target.value))} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
@@ -537,16 +542,27 @@ export default function NovoFilamentoPage() {
               <label className="text-xs font-medium text-slate-600">Valor unitário
                 <input type="number" min="0" step="0.01" value={item.valorUnitario} onChange={(e) => atualizarItem(index, 'valorUnitario', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
-              <label className="text-xs font-medium text-slate-600">Localização
-                <input value={item.localizacao} onChange={(e) => atualizarItem(index, 'localizacao', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
-              </label>
               <label className="text-xs font-medium text-slate-600">Fornecedor
                 <input value={item.fornecedor} onChange={(e) => atualizarItem(index, 'fornecedor', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
               </label>
             </div>
-            <label className="block text-xs font-medium text-slate-600">Observações específicas
-              <textarea value={item.observacoes} onChange={(e) => atualizarItem(index, 'observacoes', e.target.value)} rows={2} className="mt-1 w-full border rounded-lg p-2 text-sm" />
-            </label>
+            <details className="form-extra-details">
+              <summary>Detalhes adicionais (opcional)</summary>
+              <div className="form-extra-details__content grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <label className="text-xs font-medium text-slate-600">Acabamento
+                  <input value={item.acabamento} onChange={(e) => atualizarItem(index, 'acabamento', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
+                </label>
+                <label className="text-xs font-medium text-slate-600">Diâmetro (mm)
+                  <input type="number" min="0.01" step="0.01" value={item.diametro} onChange={(e) => atualizarItem(index, 'diametro', Number(e.target.value))} className="mt-1 w-full border rounded-lg p-2 text-sm" />
+                </label>
+                <label className="text-xs font-medium text-slate-600">Localização
+                  <input value={item.localizacao} onChange={(e) => atualizarItem(index, 'localizacao', e.target.value)} className="mt-1 w-full border rounded-lg p-2 text-sm" />
+                </label>
+                <label className="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-3">Observações específicas
+                  <textarea value={item.observacoes} onChange={(e) => atualizarItem(index, 'observacoes', e.target.value)} rows={2} className="mt-1 w-full border rounded-lg p-2 text-sm" />
+                </label>
+              </div>
+            </details>
             {modoCadastro === 'compra' && itens.length > 1 && (
               <button type="button" onClick={() => setItens((atuais) => atuais.filter((_, itemIndex) => itemIndex !== index))} className="min-h-[44px] text-xs text-red-700">
                 Remover item

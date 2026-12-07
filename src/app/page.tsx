@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Boxes, CircleAlert, PackageCheck, Scale, Search } from 'lucide-react';
+import { Boxes, CircleAlert, PackageCheck, Scale, Search, SlidersHorizontal } from 'lucide-react';
 import { FilamentoCard } from '@/components/FilamentoCard';
 import {
   HistoricoPesagemError,
@@ -59,6 +59,7 @@ export default function HomePage() {
   const [ordenacao, setOrdenacao] = useState<[CampoOrdenacao, CampoOrdenacao, CampoOrdenacao]>([
     'marca', 'cor', 'peso-desc',
   ]);
+  const [ordenacaoAberta, setOrdenacaoAberta] = useState(false);
   const [roloPesagem, setRoloPesagem] = useState<CatalogoRolo | null>(null);
 
   useEffect(() => {
@@ -215,6 +216,9 @@ export default function HomePage() {
   const disponiveis = rolos.filter((rolo) => rolo.situacao === 'Disponível').length;
   const pesoTotal = rolos.reduce((total, rolo) => total + Number(rolo.peso_atual_g || 0), 0);
   const alertas = rolos.filter((rolo) => rolo.peso_atual_g <= 200 && rolo.situacao !== 'Vazio').length;
+  const ordenacoesAtivas = ordenacao
+    .filter((campo) => campo !== '')
+    .map((campo) => opcoesOrdenacao.find((opcao) => opcao.valor === campo)?.rotulo ?? '');
 
   function aplicarFiltroRapido(filtro: 'Todos' | 'Disponível' | 'Atenção') {
     setFiltroTexto('');
@@ -330,28 +334,52 @@ export default function HomePage() {
               <option value="Baixo">Estoque baixo (&le; 200g)</option>
             </select>
           </div>
-        <div className="stock-toolbar__sorting" aria-label="Ordenação dos filamentos">
-          {ordenacao.map((campo, index) => (
-            <label key={index}>
-              {index + 1}º nível
-              <select value={campo} onChange={(event) => {
-                if (!isCampoOrdenacao(event.target.value)) return;
-                const novoCampo = event.target.value;
-                setOrdenacao(([primeiro, segundo, terceiro]) =>
-                  index === 0 ? [novoCampo, segundo, terceiro]
-                    : index === 1 ? [primeiro, novoCampo, terceiro]
-                      : [primeiro, segundo, novoCampo]
-                );
-              }} className="border rounded-lg px-3 py-2 text-sm bg-white">
-                {opcoesOrdenacao.map((opcao) =>
-                  <option key={opcao.valor || 'none'} value={opcao.valor}>{opcao.rotulo}</option>
-                )}
-              </select>
-            </label>
-          ))}
+        <div className="stock-toolbar__sorting">
+          <div className="catalog-sort">
+            <button type="button" className="catalog-sort__trigger"
+              aria-expanded={ordenacaoAberta} aria-controls="catalog-sort-panel"
+              onClick={() => setOrdenacaoAberta((aberta) => !aberta)}>
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <span>Ordenar{ordenacoesAtivas.length ? ` · ${ordenacoesAtivas.length}` : ''}</span>
+            </button>
+            {ordenacaoAberta && (
+              <div id="catalog-sort-panel" className="catalog-sort__panel">
+                <h3>Ordenar filamentos</h3>
+                <div className="catalog-sort__levels">
+                  {ordenacao.map((campo, index) => (
+                    <label key={index}>
+                      <span>{index + 1}º</span>
+                      <select value={campo} onChange={(event) => {
+                        if (!isCampoOrdenacao(event.target.value)) return;
+                        const novoCampo = event.target.value;
+                        setOrdenacao(([primeiro, segundo, terceiro]) =>
+                          index === 0 ? [novoCampo, segundo, terceiro]
+                            : index === 1 ? [primeiro, novoCampo, terceiro]
+                              : [primeiro, segundo, novoCampo]
+                        );
+                      }}>
+                        {opcoesOrdenacao.map((opcao) =>
+                          <option key={opcao.valor || 'none'} value={opcao.valor}>{opcao.rotulo}</option>
+                        )}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                <button type="button" className="catalog-sort__clear"
+                  onClick={() => setOrdenacao(['', '', ''])}>
+                  Limpar ordenação
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         </div>
       </section>
+      {ordenacoesAtivas.length > 0 && (
+        <p className="catalog-sort__summary">
+          <strong>Ordem:</strong> {ordenacoesAtivas.join(' → ')}
+        </p>
+      )}
 
       <section className="stock-grid" aria-label="Filamentos cadastrados">
         {rolosFiltrados.map((rolo) => (

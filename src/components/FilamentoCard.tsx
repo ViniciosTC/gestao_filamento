@@ -52,8 +52,8 @@ export function FilamentoCard({
 
       <div>
         <div className="filament-card__weight">
-          <span>{pesoAtual}g / {pesoInicial}g</span>
-          <span>{percentual}%</span>
+          <span className="tabular-nums">{pesoAtual}g / {pesoInicial}g</span>
+          <span className="tabular-nums">{percentual}%</span>
         </div>
         <div
           className="filament-card__track"

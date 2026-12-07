@@ -490,7 +490,7 @@ export default function RelatoriosPage() {
         </div>
       </section>
 
-      <nav className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap" aria-label="Seções do relatório">
+      <nav className="report-tabs" aria-label="Seções do relatório">
         {([
           ['estoque', 'Estoque'],
           ['materiais', 'Materiais e marcas'],
@@ -499,7 +499,8 @@ export default function RelatoriosPage() {
           ['compras', 'Histórico de compras'],
         ] as [AbaRelatorio, string][]).map(([valor, rotulo]) => (
           <button key={valor} type="button" onClick={() => setAba(valor)}
-            className={`min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm sm:w-auto ${aba === valor ? 'bg-slate-900 text-white' : 'bg-white'}`}>
+            aria-pressed={aba === valor}
+            className={`report-tab${aba === valor ? ' report-tab--active' : ''}`}>
             {rotulo}
           </button>
         ))}
@@ -508,19 +509,19 @@ export default function RelatoriosPage() {
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-2xl border shadow-sm">
           <span className="text-xs text-slate-500">Filamentos ativos / total</span>
-          <strong className="text-2xl block">{ativos.length} / {rolosFiltrados.length}</strong>
+          <strong className="text-2xl block tabular-nums">{ativos.length} / {rolosFiltrados.length}</strong>
         </div>
         <div className="bg-white p-4 rounded-2xl border shadow-sm">
           <span className="text-xs text-slate-500">Peso ativo</span>
-          <strong className="text-2xl block">{(pesoTotalAtivo / 1000).toFixed(2)} kg</strong>
+          <strong className="text-2xl block tabular-nums">{(pesoTotalAtivo / 1000).toFixed(2)} kg</strong>
         </div>
         <div className="bg-white p-4 rounded-2xl border shadow-sm">
           <span className="text-xs text-slate-500">Valor residual</span>
-          <strong className="text-2xl block">R$ {valorResidualTotal.toFixed(2)}</strong>
+          <strong className="text-2xl block tabular-nums">R$ {valorResidualTotal.toFixed(2)}</strong>
         </div>
         <div className="bg-white p-4 rounded-2xl border shadow-sm">
           <span className="text-xs text-slate-500">Emprestados / vazios</span>
-          <strong className="text-2xl block">{emprestados.length} / {vazios.length}</strong>
+          <strong className="text-2xl block tabular-nums">{emprestados.length} / {vazios.length}</strong>
         </div>
       </section>
 
@@ -534,7 +535,7 @@ export default function RelatoriosPage() {
           {estoqueBaixo.map((rolo) => (
             <div key={rolo.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm">
               <Link href={`/rolo/${rolo.id}`} className="min-w-0 break-words"><strong>#{rolo.codigo_rolo}</strong> — {rolo.filamentos?.cor}</Link>
-              <span className="font-bold text-red-600">{rolo.peso_atual_g}g</span>
+              <span className="font-bold text-red-600 tabular-nums">{rolo.peso_atual_g}g</span>
             </div>
           ))}
           {estoqueBaixo.length === 0 && <p className="text-sm text-slate-500">Nenhum filamento abaixo do limite.</p>}
@@ -545,11 +546,18 @@ export default function RelatoriosPage() {
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="bg-white p-5 rounded-2xl border shadow-sm">
             <h2 className="font-bold mb-3">Resumo por material</h2>
-            {resumoPor('material').map((item) => (
-              <div key={item.nome} className="border-b py-2 text-sm">
-                <strong>{item.nome}</strong>: {item.quantidade} filamentos • {item.peso}g • R$ {item.residual.toFixed(2)}
-              </div>
-            ))}
+            <div className="report-summary-list divide-y divide-slate-100">
+              {resumoPor('material').map((item) => (
+                <div key={item.nome} className="report-summary-row">
+                  <strong className="report-summary-row__title">{item.nome}</strong>
+                  <div className="report-summary-row__metrics">
+                    <span className="report-summary-row__count">{item.quantidade} filamentos</span>
+                    <span>{item.peso}g</span>
+                    <span>R$ {item.residual.toFixed(2)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
           <div className="bg-white p-5 rounded-2xl border shadow-sm">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -568,11 +576,18 @@ export default function RelatoriosPage() {
                 </select>
               </label>
             </div>
-            {resumoMarcaCor.map((item) => (
-              <div key={item.nome} className="border-b py-2 text-sm">
-                <strong>{item.nome}</strong>: {item.quantidade} filamentos • {item.peso}g • R$ {item.residual.toFixed(2)}
-              </div>
-            ))}
+            <div className="report-summary-list divide-y divide-slate-100">
+              {resumoMarcaCor.map((item) => (
+                <div key={item.nome} className="report-summary-row">
+                  <strong className="report-summary-row__title">{item.nome}</strong>
+                  <div className="report-summary-row__metrics">
+                    <span className="report-summary-row__count">{item.quantidade} filamentos</span>
+                    <span>{item.peso}g</span>
+                    <span>R$ {item.residual.toFixed(2)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       )}

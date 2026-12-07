@@ -1,6 +1,16 @@
 # Controle de Filamentos 3D
 
-Aplicação web para acompanhar rolos de filamento, pesagens, empréstimos, perfis de impressão e relatórios.
+Aplicação web para acompanhar filamentos, pesagens, empréstimos, perfis de impressão e relatórios.
+
+## Recursos
+
+- Cadastro de filamentos por nota fiscal ou como unidade avulsa, com formato **Carretel completo** ou **Refil**.
+- Catálogo com filtros por texto, situação, material, marca e faixa de peso, além de ordenação por até três critérios.
+- Ficha individual com histórico de pesagens e movimentações, empréstimos, perfis de impressão e fotografias.
+- Pesagem rápida com atalhos para reduzir o peso. Ao registrar `0 g`, a situação passa a **Vazio**; ao selecionar **Vazio**, o peso é ajustado para `0 g`.
+- Relatórios de estoque e resumos por material, marca e cor.
+
+As fotografias são armazenadas no bucket `filamentos-fotos` do Supabase Storage e registradas com URLs públicas permanentes. O bucket deve permitir leitura pública para que as imagens sejam carregadas sem autenticação; as permissões de envio e exclusão devem continuar restritas pelas políticas do Storage.
 
 ## Requisitos
 
@@ -48,7 +58,7 @@ O projeto pode ser implantado em uma plataforma compatível com Next.js, como Ve
 5. Confirme as políticas do Storage para o bucket `filamentos-fotos`.
 6. Faça o deploy e teste login, cadastro, pesagem, empréstimo, upload e exportações no domínio HTTPS.
 
-O manifesto e o ícone permitem instalação como aplicativo em navegadores compatíveis. O app ainda não oferece operação offline; dados privados do estoque não devem ser armazenados em cache sem uma estratégia de sincronização e segurança.
+O manifesto e o ícone permitem instalação como aplicativo em navegadores compatíveis. O service worker mantém o shell do app e recursos da mesma origem em cache; requisições para origens externas, como o Supabase Storage, não são interceptadas. O app ainda não oferece operação offline; dados privados do estoque não devem ser armazenados em cache sem uma estratégia de sincronização e segurança.
 
 ## Observações sobre o banco
 

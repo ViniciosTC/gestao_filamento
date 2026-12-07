@@ -10,6 +10,7 @@ import {
 } from '@/services/estoqueService';
 import { UploadFotoForm } from '@/components/UploadFotoForm';
 import Image from 'next/image';
+import { Activity, ArrowRightLeft, Scale } from 'lucide-react';
 import {
   Emprestimo,
   firstRelation,
@@ -575,6 +576,14 @@ function FichaRoloContent() {
     : null;
   const fotoPrincipalRolo = fotos.find((foto) => foto.categoria === 'Principal - Rolo/Cor');
   const fotosComplementares = fotos.filter((foto) => foto.categoria === 'Complementar');
+  const percentualBarra = Math.max(0, Math.min(100, Number(percentualRestante)));
+  const statusBadgeClass = {
+    'Disponível': 'detail-status-badge--available',
+    'Em uso': 'detail-status-badge--use',
+    Emprestado: 'detail-status-badge--borrowed',
+    Vazio: 'detail-status-badge--empty',
+    Descartado: 'detail-status-badge--discarded',
+  }[rolo.situacao];
 
   return (
     <main className="detail-page">
@@ -587,9 +596,12 @@ function FichaRoloContent() {
       <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-4">
         <div className="flex flex-wrap justify-between items-start gap-4">
           <div>
-            <span className="text-xs font-mono bg-slate-100 px-2 py-1 rounded text-slate-700">
-              Filamento #{rolo.codigo_rolo}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-mono bg-slate-100 px-2 py-1 rounded text-slate-700">
+                Filamento #{rolo.codigo_rolo}
+              </span>
+              <span className={`detail-status-badge ${statusBadgeClass}`}>{rolo.situacao}</span>
+            </div>
             <h1 className="mt-1 break-words text-2xl font-bold text-slate-900">{rolo.filamentos.cor}</h1>
             <p className="break-words text-slate-600">
               {rolo.filamentos.materiais.nome} • {rolo.filamentos.marcas.nome} ({rolo.filamentos.nome_comercial})
@@ -599,7 +611,7 @@ function FichaRoloContent() {
 
           <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             <button type="button" onClick={() => setModoEdicao((value) => !value)}
-              className="min-h-[44px] w-full rounded-lg border bg-white px-3 py-2 text-sm font-medium sm:w-auto">
+              className="detail-button-secondary min-h-[44px] w-full sm:w-auto">
               {modoEdicao ? 'Cancelar edição' : 'Editar ficha'}
             </button>
             <select
@@ -608,7 +620,7 @@ function FichaRoloContent() {
                 if (isSituacaoRolo(e.target.value)) void handleMudarSituacao(e.target.value);
               }}
               disabled={rolo.situacao === 'Emprestado'}
-              className="min-h-[44px] w-full rounded-lg border bg-slate-50 px-3 py-2 text-sm font-medium sm:w-auto"
+              className="detail-button-secondary min-h-[44px] w-full sm:w-auto"
             >
               <option value="Disponível">Disponível</option>
               <option value="Em uso">Em uso</option>
@@ -619,7 +631,7 @@ function FichaRoloContent() {
 
             <button
               onClick={handleAtualizarPeso}
-              className="min-h-[44px] w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white sm:w-auto"
+              className="detail-button-primary min-h-[44px] w-full sm:w-auto"
             >
               Pesar filamento
             </button>
@@ -630,22 +642,26 @@ function FichaRoloContent() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t">
           <div className="min-w-0 p-3 bg-slate-50 rounded-xl">
             <span className="text-xs text-slate-500 block">Peso Atual</span>
-            <strong className="text-lg text-slate-900">{rolo.peso_atual_g}g</strong>
-            <span className="text-xs text-slate-500 block">de {rolo.peso_inicial_g}g ({percentualRestante}%)</span>
+            <strong className="text-lg text-slate-900 tabular-nums">{rolo.peso_atual_g}g</strong>
+            <span className="text-xs text-slate-500 block tabular-nums">de {rolo.peso_inicial_g}g ({percentualRestante}%)</span>
+            <div className="detail-progress mt-2" role="progressbar" aria-label="Peso restante"
+              aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentualBarra}>
+              <span style={{ width: `${percentualBarra}%` }} />
+            </div>
           </div>
           <div className="min-w-0 p-3 bg-slate-50 rounded-xl">
             <span className="text-xs text-slate-500 block">Consumo Acumulado</span>
-            <strong className="text-lg text-slate-900">{consumoAcumulado}g</strong>
+            <strong className="text-lg text-slate-900 tabular-nums">{consumoAcumulado}g</strong>
           </div>
           <div className="min-w-0 p-3 bg-slate-50 rounded-xl">
             <span className="text-xs text-slate-500 block">Valor Aquisição</span>
-            <strong className="text-lg text-slate-900">
+            <strong className="text-lg text-slate-900 tabular-nums">
               {rolo.valor_unitario ? `R$ ${Number(rolo.valor_unitario).toFixed(2)}` : '—'}
             </strong>
           </div>
           <div className="min-w-0 p-3 bg-slate-50 rounded-xl">
             <span className="text-xs text-slate-500 block">Valor Residual Est.</span>
-            <strong className="text-lg text-emerald-700">
+            <strong className="text-lg text-emerald-700 tabular-nums">
               {valorResidual ? `R$ ${valorResidual}` : '—'}
             </strong>
           </div>
@@ -665,12 +681,12 @@ function FichaRoloContent() {
               <span className="text-xs text-amber-900">
                 Emprestado para <strong>{emprestimoAtivo.responsavel}</strong> desde {emprestimoAtivo.data_saida}
               </span>
-              <button onClick={handleDevolver} className="min-h-[44px] w-full rounded bg-amber-600 px-2.5 py-1 text-xs text-white sm:w-auto">
+              <button onClick={handleDevolver} className="detail-button-secondary min-h-[44px] w-full sm:w-auto">
                 Registrar Devolução
               </button>
             </div>
           ) : (
-            <button onClick={handleEmprestar} className="min-h-[44px] w-full rounded-lg border px-3 py-1.5 text-xs hover:bg-slate-50 sm:w-auto">
+            <button onClick={handleEmprestar} className="detail-button-secondary min-h-[44px] w-full sm:w-auto">
               Emprestar filamento
             </button>
           )}
@@ -809,11 +825,6 @@ function FichaRoloContent() {
       {/* Galeria e Upload de Fotos do Rolo */}
       <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-4">
         <h2 className="font-bold text-slate-900">Fotografias do filamento</h2>
-        <UploadFotoForm
-          roloId={rolo.id}
-          onSucesso={() => setReloadKey((key) => key + 1)}
-        />
-
         <div className="space-y-4">
           <h3 className="text-sm font-semibold text-slate-800">Foto principal do filamento</h3>
           {fotoPrincipalRolo ? (
@@ -861,33 +872,57 @@ function FichaRoloContent() {
             </div>
           )}
         </div>
+        <div className="border-t border-slate-100 pt-4">
+          <h3 className="mb-3 text-sm font-semibold text-slate-800">Adicionar fotografia</h3>
+          <UploadFotoForm
+            roloId={rolo.id}
+            onSucesso={() => setReloadKey((key) => key + 1)}
+          />
+        </div>
       </section>
 
       {/* Histórico Imutável de Movimentações (RF-20 / RF-26) */}
       <section className="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
         <h2 className="font-bold text-slate-900">Histórico de Pesagens e Movimentações</h2>
-        <div className="divide-y text-sm">
-          {historico.map((item) => (
-            <div key={item.id} className="py-2.5 flex flex-col justify-between items-start gap-2 sm:flex-row">
-              <div className="min-w-0 break-words">
-                <span className="font-medium text-slate-800">{item.tipo}</span>
-                {item.peso_novo_g !== null && (
-                  <span className="text-slate-600">
-                    {' '}• {item.peso_anterior_g}g → <strong>{item.peso_novo_g}g</strong>
-                  </span>
-                )}
-                {item.situacao_anterior !== item.situacao_nova && (
-                  <span className="text-slate-600">
-                    {' '}• {item.situacao_anterior} → <strong>{item.situacao_nova}</strong>
-                  </span>
-                )}
-                {item.observacao && <p className="text-xs text-slate-500">{item.observacao}</p>}
+        <div className="divide-y divide-slate-100 text-sm">
+          {historico.map((item) => {
+            const EventoIcone = item.tipo === 'Pesagem' || item.tipo === 'Ajuste'
+              ? Scale
+              : item.tipo === 'Situacao' ? ArrowRightLeft : Activity;
+            const deltaPeso = item.peso_novo_g !== null && item.peso_anterior_g !== null
+              ? item.peso_novo_g - item.peso_anterior_g
+              : null;
+            const deltaFormatado = deltaPeso === null
+              ? null
+              : `${deltaPeso > 0 ? '+' : ''}${Number(deltaPeso.toFixed(2)).toLocaleString('pt-BR')}g`;
+            return (
+              <div key={item.id} className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="detail-history__icon"><EventoIcone size={16} aria-hidden="true" /></span>
+                  <div className="min-w-0 break-words">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-slate-800">{item.tipo}</span>
+                      {deltaFormatado && <span className="detail-history__delta">{deltaFormatado}</span>}
+                    </div>
+                    {item.peso_novo_g !== null && (
+                      <span className="text-slate-600 tabular-nums">
+                        {item.peso_anterior_g ?? '—'}g → <strong>{item.peso_novo_g}g</strong>
+                      </span>
+                    )}
+                    {item.situacao_anterior !== item.situacao_nova && (
+                      <span className="block text-slate-600">
+                        {item.situacao_anterior} → <strong>{item.situacao_nova}</strong>
+                      </span>
+                    )}
+                    {item.observacao && <p className="mt-1 text-xs text-slate-500">{item.observacao}</p>}
+                  </div>
+                </div>
+                <time dateTime={item.criado_em} className="text-xs text-slate-400 sm:shrink-0 sm:text-right">
+                  {new Date(item.criado_em).toLocaleString('pt-BR')}
+                </time>
               </div>
-              <span className="text-xs text-slate-400 sm:whitespace-nowrap">
-                {new Date(item.criado_em).toLocaleString('pt-BR')}
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
       <ModalPesagem
