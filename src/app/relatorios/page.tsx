@@ -455,42 +455,44 @@ export default function RelatoriosPage() {
 
   return (
     <main className="report-page space-y-4">
-      <header className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
+      <header className="flex flex-col gap-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <Link href="/" className="text-sm text-slate-500 hover:text-slate-900">← Voltar ao catálogo</Link>
-          <h1 className="text-2xl font-bold text-slate-900">Painel e Relatórios</h1>
+          <Link href="/" className="text-sm text-slate-500 hover:text-slate-800">← Voltar ao catálogo</Link>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Painel e Relatórios</h1>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center">
-          <Link href="/notas" className="flex min-h-[44px] w-full items-center justify-center rounded-lg border bg-white px-3 py-2 text-sm text-slate-700 sm:w-auto">Notas fiscais</Link>
-          <button onClick={exportarExcel} className="min-h-[44px] w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white sm:w-auto">Exportar Excel</button>
-          <button onClick={exportarPDF} className="min-h-[44px] w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white sm:w-auto">Exportar PDF</button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link href="/notas" className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Notas fiscais</Link>
+          <button onClick={exportarExcel} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">Exportar Excel</button>
+          <button onClick={exportarPDF} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Exportar PDF</button>
         </div>
       </header>
 
       {erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
 
-      <section className="bg-white p-4 rounded-2xl border shadow-sm">
-        <div className="report-filters gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
         <select value={materialFiltro} onChange={(event) => setMaterialFiltro(event.target.value)}
-          className="border rounded-lg p-2 text-sm">
+          aria-label="Filtrar por material"
+          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-700 shadow-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20">
           <option value="Todos">Todos materiais</option>
           {materiais.map((material) => <option key={material} value={material}>{material}</option>)}
         </select>
         <select value={marcaFiltro} onChange={(event) => setMarcaFiltro(event.target.value)}
-          className="border rounded-lg p-2 text-sm">
+          aria-label="Filtrar por marca"
+          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-700 shadow-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20">
           <option value="Todos">Todas marcas</option>
           {marcas.map((marca) => <option key={marca} value={marca}>{marca}</option>)}
         </select>
         <select value={situacaoFiltro} onChange={(event) => setSituacaoFiltro(event.target.value as 'Todos' | SituacaoRolo)}
-          className="border rounded-lg p-2 text-sm">
+          aria-label="Filtrar por situação"
+          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-700 shadow-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20">
           <option value="Todos">Todas situações</option>
           {(['Disponível', 'Em uso', 'Emprestado', 'Vazio', 'Descartado'] as SituacaoRolo[])
             .map((situacao) => <option key={situacao} value={situacao}>{situacao}</option>)}
         </select>
-        </div>
-      </section>
+      </div>
 
-      <nav className="report-tabs" aria-label="Seções do relatório">
+      <div role="navigation" aria-label="Seções do relatório"
+        className="flex w-full items-center gap-6 overflow-x-auto border-b border-slate-200 mb-6">
         {([
           ['estoque', 'Estoque'],
           ['materiais', 'Materiais e marcas'],
@@ -500,11 +502,15 @@ export default function RelatoriosPage() {
         ] as [AbaRelatorio, string][]).map(([valor, rotulo]) => (
           <button key={valor} type="button" onClick={() => setAba(valor)}
             aria-pressed={aba === valor}
-            className={`report-tab${aba === valor ? ' report-tab--active' : ''}`}>
+            className={`pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+              aba === valor
+                ? 'border-teal-600 text-teal-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}>
             {rotulo}
           </button>
         ))}
-      </nav>
+      </div>
 
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-2xl border shadow-sm">

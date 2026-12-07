@@ -452,7 +452,7 @@ a {
 .form-page select,
 .form-page textarea,
 .report-page input,
-.report-page select,
+.report-page select:not(.h-10),
 .detail-page input,
 .detail-page select,
 .detail-page textarea,
@@ -621,7 +621,7 @@ a {
 .form-page select:focus,
 .form-page textarea:focus,
 .report-page input:focus,
-.report-page select:focus,
+.report-page select:focus:not(.h-10),
 .detail-page input:focus,
 .detail-page select:focus,
 .detail-page textarea:focus,
@@ -1031,14 +1031,10 @@ a {
   transition: filter 150ms ease, transform 150ms ease;
 }
 
-.report-page button:hover,
+.report-page button:hover:not([aria-pressed]),
 .detail-page button:hover {
   filter: brightness(1.05);
   transform: translateY(-1px);
-}
-
-.report-page > section:first-of-type {
-  margin-top: 20px;
 }
 
 .report-page .grid > div {
@@ -1046,35 +1042,6 @@ a {
   border-radius: 16px;
   background: white;
   box-shadow: 0 1px 2px rgba(16, 29, 49, 0.04);
-}
-
-.report-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  border-bottom: 1px solid var(--line);
-}
-
-.report-tab {
-  min-height: 44px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 10px 10px 0 0;
-  background: transparent;
-  color: #64748b;
-  font-size: 13px;
-  font-weight: 650;
-  padding: 0 14px;
-}
-
-.report-tab:hover {
-  background: #f8fafc;
-  color: #334155;
-}
-
-.report-tab--active {
-  border-bottom-color: #0d9488;
-  color: #0f766e;
 }
 
 .report-summary-list {
